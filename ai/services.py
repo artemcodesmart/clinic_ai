@@ -9,6 +9,7 @@ from ai.clients.openai_client import OpenAIClient
 from ai.prompts.receptionist import get_system_prompt
 from ai.tools.definitions import TOOLS
 from ai.tools.executor import execute_tool
+import time
 
 
 
@@ -20,6 +21,7 @@ class AIService:
 
     @classmethod
     def generate_reply(cls, conversation):
+        total_start = time.perf_counter()
 
         messages = [
             {
@@ -52,9 +54,15 @@ class AIService:
         for _ in range(5):
 
             try:
+                api_start = time.perf_counter()
                 assistant_message = cls.client.chat(
                     messages,
                     tools=TOOLS,
+                )
+                api_time = time.perf_counter() - api_start
+                logger.info(
+                    "OpenAI response time: %.2f seconds",
+                    api_time,
                 )
             except (OpenAIError, RuntimeError):
                 logger.exception("OpenAI API request failed")
@@ -130,12 +138,20 @@ class AIService:
                             uuid.NAMESPACE_URL,
                             f"openai-tool-call:{tool_call.id}",
                         )
+                    tool_start = time.perf_counter()
 
                     result = execute_tool(
                         conversation=conversation,
                         tool_name=tool_name,
                         arguments=arguments,
                         idempotency_key=idempotency_key,
+                    )
+                    tool_time = time.perf_counter() - tool_start
+
+                    logger.info(
+                        "Tool %s execution time: %.2f seconds",
+                        tool_name,
+                        tool_time,
                     )
                 except Exception:
                     logger.exception(
@@ -175,6 +191,10 @@ class AIService:
                         "message",
                         "Не удалось создать запись. Попробуй ещё раз.",
                     )
+                logger.info(
+                    "AI total response time: %.2f seconds",
+                    time.perf_counter() - total_start,
+                )
 
                 return booking_result.get(
                     "message",
