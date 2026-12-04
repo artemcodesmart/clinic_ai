@@ -7,6 +7,7 @@ import "./Conversations.css";
 function Conversations() {
     const [conversations, setConversations] = useState([]);
     const [loading, setLoading] = useState(true);
+    const role = localStorage.getItem("role");
 
     const navigate = useNavigate();
 
@@ -14,9 +15,6 @@ function Conversations() {
         const loadConversations = async () => {
             try {
                 const response = await api.get("/conversations/");
-
-                console.log("API DATA:", response.data);
-
                 setConversations(response.data);
             } catch (error) {
                 console.error("API ERROR:", error);
@@ -31,86 +29,110 @@ function Conversations() {
     if (loading) {
         return (
             <div className="conversations-loading">
-                Загрузка...
+                <div className="loading-spinner" />
+                <p>Загружаем ваши диалоги...</p>
             </div>
         );
     }
 
     return (
-        <div className="conversations-page">
+        <main className="conversations-page">
             <div className="conversations-container">
+
                 <header className="conversations-header">
-                    <h1>Мои диалоги</h1>
+                    <div>
+                        <span className="conversations-eyebrow">
+                            PATIENT PORTAL
+                        </span>
+                        <h1>Мои диалоги</h1>
+                        <p>
+                            Общайтесь с клиникой и получайте ответы
+                            на свои вопросы.
+                        </p>
+                    </div>
 
                     <button
-                        className="start-chat-button"
-                        onClick={() => navigate("/chat/new")}
-                    >
-                        + Начать чат
-                    </button>
+    className="chat-back-button"
+    onClick={() =>
+        navigate(
+            role === "admin"
+                ? "/dashboard"
+                : "/patient"
+        )
+    }
+    aria-label="Вернуться в кабинет"
+>
+    ←
+</button>
                 </header>
 
-                {conversations.length === 0 ? (
-                    <div className="empty-conversations">
-                        <h2>Пока нет диалогов</h2>
+                <section className="conversations-content">
 
-                        <p>
-                            Здесь будут отображаться ваши сообщения
-                            с клиникой. Вы можете начать новый чат.
-                        </p>
-
-                        <button
-                            className="start-chat-button"
-                            onClick={() => navigate("/chat/new")}
-                        >
-                            Начать чат
-                        </button>
+                    <div className="conversations-section-header">
+                        <h2>История обращений</h2>
+                        <span className="conversations-count">
+                            {conversations.length} диалогов
+                        </span>
                     </div>
-                ) : (
-                    <>
-                        <p className="conversations-count">
-                            Всего диалогов: {conversations.length}
-                        </p>
 
+                    {conversations.length === 0 ? (
+                        <div className="empty-conversations">
+                            <div className="empty-chat-icon">
+                                <span>✉</span>
+                            </div>
+
+                            <h2>Пока нет диалогов</h2>
+
+                            <p>
+                                Здесь появится история вашего общения
+                                с клиникой. Начните первый диалог,
+                                чтобы задать вопрос или записаться на приём.
+                            </p>
+
+                            <button
+                                className="start-chat-button"
+                                onClick={() => navigate("/chat/new")}
+                            >
+                                Начать общение
+                            </button>
+                        </div>
+                    ) : (
                         <div className="conversations-list">
                             {conversations.map((conversation) => (
-                                <div
+                                <button
                                     className="conversation-card"
                                     key={conversation.id}
                                     onClick={() =>
                                         navigate(`/chat/${conversation.id}`)
                                     }
-                                    role="button"
-                                    tabIndex={0}
-                                    onKeyDown={(event) => {
-                                        if (
-                                            event.key === "Enter" ||
-                                            event.key === " "
-                                        ) {
-                                            event.preventDefault();
-                                            navigate(
-                                                `/chat/${conversation.id}`
-                                            );
-                                        }
-                                    }}
                                 >
-                                    <h2>
-                                        {conversation.lead_name || "Диалог с клиникой"}
-                                    </h2>
+                                    <div className="conversation-icon">
+                                        <span>✉</span>
+                                    </div>
 
-                                    <p>
-                                        {conversation.lead_phone ||
-                                            "Контактный номер не указан"}
-                                    </p>
+                                    <div className="conversation-info">
+                                        <h3>
+                                            {conversation.lead_name ||
+                                                "Диалог с клиникой"}
+                                        </h3>
 
-                                    <div className="conversation-divider" />
-                                </div>
+                                        <p>
+                                            {conversation.lead_phone ||
+                                                "Контактный номер не указан"}
+                                        </p>
+                                    </div>
+
+                                    <div className="conversation-arrow">
+                                        →
+                                    </div>
+                                </button>
                             ))}
                         </div>
-                    </>
-                )}
+                    )}
+
+                </section>
             </div>
-        </div>
+        </main>
     );
 }
 

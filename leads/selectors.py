@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404
 
 class LeadSelector:
     @staticmethod
-    def list_for_clinic(clinic):
+    def list(clinic):
         return Lead.objects.filter(clinic=clinic).order_by("-created_at")
 
     @staticmethod

@@ -18,6 +18,7 @@ function Chat() {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
     const [role, setRole] = useState(null);
+    const messagesEndRef = useRef(null);
 
     const wsRef = useRef(null);
 
@@ -171,9 +172,9 @@ function Chat() {
   import.meta.env.VITE_WS_URL ||
   "ws://127.0.0.1:8001";
 
-        const ws = new WebSocket(
-            `ws://127.0.0.1:8001/ws/conversation/${conversationId}/?token=${encodeURIComponent(token)}`
-        );
+        const wsUrl = `${wsBase}/ws/conversation/${conversationId}/?token=${encodeURIComponent(token)}`;
+
+        const ws = new WebSocket(wsUrl);
 
         wsRef.current = ws;
 
@@ -327,6 +328,11 @@ function Chat() {
             sendMessage();
         }
     };
+    useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+        behavior: "smooth",
+    });
+}, [messages]);
 
     // =========================
     // LOADING
@@ -340,120 +346,135 @@ function Chat() {
     // RENDER
     // =========================
 
-    return (
-        <div className="chat-page">
-            <header className="chat-header">
-                <div className="chat-header-info">
-                    <h2>
-                        {isNewConversation
-                            ? "Новый чат"
-                            : "Чат"}
-                    </h2>
 
-                    <span>
-                        {role === "admin"
-                            ? "Администратор"
-                            : "Пациент"}
-                    </span>
+return (
+    <div className="chat-page">
+
+        <header className="chat-header">
+            <div className="chat-header-left">
+                <button
+                    className="chat-back-button"
+                    onClick={() => navigate("/conversations")}
+                    aria-label="Назад к диалогам"
+                >
+                    ←
+                </button>
+
+                <div className="chat-avatar">
+                    ✦
                 </div>
 
-                <LogoutButton />
-            </header>
+                <div className="chat-header-info">
+                    <h2>Dental Clinic</h2>
+                    <span>
+                        <i className="online-indicator" />
+                        {role === "admin"
+                            ? "Администратор"
+                            : "Поддержка пациентов"}
+                    </span>
+                </div>
+            </div>
 
-            <main className="chat-body">
-                {error && (
-                    <div className="chat-error">
-                        {error}
-                    </div>
-                )}
+            <LogoutButton />
+        </header>
 
-                {messages.length === 0 ? (
-                    <div className="empty-chat">
-                        <h3>
-                            {isNewConversation
-                                ? "Начните разговор"
-                                : "Сообщений пока нет"}
-                        </h3>
+        <main className="chat-body">
+
+            <div className="chat-welcome">
+                <div className="chat-welcome-icon">✦</div>
+                <h3>Добро пожаловать!</h3>
+                <p>
+                    Здесь вы можете задать вопрос,
+                    узнать информацию о клинике
+                    или записаться на приём.
+                </p>
+            </div>
+
+            {error && (
+                <div className="chat-error">
+                    {error}
+                </div>
+            )}
+
+            {messages.map((message) => (
+                <div
+                    key={message.id}
+                    className={`message ${
+                        message.role === "admin"
+                            ? "admin-message"
+                            : message.role === "assistant"
+                              ? "assistant-message"
+                              : "patient-message"
+                    }`}
+                >
+                    <div className="message-content">
+
+                        <strong>
+                            {message.role === "admin"
+                                ? "Администратор"
+                                : message.role === "assistant"
+                                  ? "AI Assistant"
+                                  : "Вы"}
+                        </strong>
 
                         <p>
-                            {isNewConversation
-                                ? "Напишите первое сообщение."
-                                : "В этом чате пока нет сообщений."}
+                            {message.content ??
+                                message.text ??
+                                ""}
                         </p>
+
+                        {message.created_at && (
+                            <small>
+                                {new Date(
+                                    message.created_at
+                                ).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                })}
+                            </small>
+                        )}
+
                     </div>
-                ) : (
-                    messages.map((message) => (
-                        <div
-                            key={message.id}
-                            className={`message ${
-                                message.role === "admin"
-                                    ? "admin-message"
-                                    : message.role === "assistant"
-                                      ? "assistant-message"
-                                      : "patient-message"
-                            }`}
-                        >
-                            <div className="message-content">
-                                <strong>
-                                    {message.role === "admin"
-                                        ? "Администратор"
-                                        : message.role === "assistant"
-                                          ? "AI Assistant"
-                                          : "Пациент"}
-                                </strong>
+                </div>
+            ))}
 
-                                <p>
-                                    {message.content ??
-                                        message.text ??
-                                        ""}
-                                </p>
+            <div ref={messagesEndRef} />
 
-                                {message.created_at && (
-                                    <small>
-                                        {new Date(
-                                            message.created_at
-                                        ).toLocaleString()}
-                                    </small>
-                                )}
-                            </div>
-                        </div>
-                    ))
-                )}
-            </main>
+        </main>
 
-            <form
-                className="chat-input-container"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    sendMessage();
-                }}
+        <form
+            className="chat-input-container"
+            onSubmit={(event) => {
+                event.preventDefault();
+                sendMessage();
+            }}
+        >
+            <textarea
+                value={messageText}
+                onChange={(event) =>
+                    setMessageText(event.target.value)
+                }
+                onKeyDown={handleKeyDown}
+                placeholder="Напишите сообщение..."
+                disabled={sending}
+                rows={1}
+            />
+
+            <button
+                type="submit"
+                disabled={
+                    sending ||
+                    !messageText.trim() ||
+                    !role
+                }
             >
-                <textarea
-                    value={messageText}
-                    onChange={(event) =>
-                        setMessageText(event.target.value)
-                    }
-                    onKeyDown={handleKeyDown}
-                    placeholder="Введите сообщение..."
-                    disabled={sending}
-                    rows={3}
-                />
+                {sending ? "..." : "↑"}
+            </button>
+        </form>
 
-                <button
-                    type="submit"
-                    disabled={
-                        sending ||
-                        !messageText.trim() ||
-                        !role
-                    }
-                >
-                    {sending
-                        ? "Отправка..."
-                        : "Отправить"}
-                </button>
-            </form>
-        </div>
-    );
+    </div>
+);
+
 }
 
 export default Chat;

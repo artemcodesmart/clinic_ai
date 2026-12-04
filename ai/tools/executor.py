@@ -3,8 +3,9 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 
-from appointments.models import Doctor
+
 from appointments.services import (
+    get_clinic_doctors,
     get_available_slots,
     book_appointment,
     get_patient_appointments,
@@ -15,7 +16,10 @@ from appointments.services import (
 from ai.tools.definitions import DURATION_OPTIONS
 
 
-def execute_tool(conversation, tool_name, arguments):
+def execute_tool(conversation,
+                 tool_name,
+                 arguments,
+                 idempotency_key=None,):
     """
     Выполняет инструмент, который запросил OpenAI.
 
@@ -35,23 +39,19 @@ def execute_tool(conversation, tool_name, arguments):
 
     # 1. Список врачей
     if tool_name == "list_doctors":
-        doctors = Doctor.objects.filter(
-            clinic=clinic,
-            is_active=True,
-        ).order_by("name")
+        doctors = get_clinic_doctors(clinic)
 
         return {
             "success": True,
             "doctors": [
                 {
-                    "id": str(doctor.id),
-                    "name": doctor.name,
-                    "specialty": doctor.specialty,
+                    "id": str(doctor["id"]),
+                    "name": doctor["name"],
+                    "specialty": doctor["specialty"],
                 }
                 for doctor in doctors
             ],
         }
-
     # 2. Свободное время на конкретную дату
     if tool_name == "find_available_slots":
         try:
@@ -246,6 +246,7 @@ def execute_tool(conversation, tool_name, arguments):
             appointment_date=selected_slot["date"],
             start_time=selected_slot["start_time"],
             duration_minutes=duration,
+            idempotency_key=idempotency_key,
         )
 
         if result.get("success"):

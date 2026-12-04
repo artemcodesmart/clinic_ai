@@ -32,7 +32,7 @@ function Login() {
             if (me.data.role === "admin") {
                 window.location.href = "/admin/conversations";
             } else {
-                window.location.href = "/conversations";
+                window.location.href = "/patient";
             }
 
         } catch (error) {

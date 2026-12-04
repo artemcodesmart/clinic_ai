@@ -4,7 +4,7 @@ from rest_framework import serializers
 from appointments.models import Appointment,Doctor
 
 
-class AppointmantSerializer(serializers.ModelSerializer):
+class AppointmentSerializer(serializers.ModelSerializer):
     patient_name = serializers.CharField(source="lead.name",read_only=True,)
     patient_phone = serializers.CharField(source="lead.phone",read_only=True,)
     doctor_name = serializers.CharField(

@@ -56,7 +56,7 @@ class DashboardAppointmentsChartAPIView(APIView):
         return Response(result)
 
 
-from appointments.serializers import AppointmantSerializer
+from appointments.serializers import AppointmentSerializer
 
 
 class RecentAppointmentsAPIView(APIView):
@@ -77,7 +77,7 @@ class RecentAppointmentsAPIView(APIView):
             .order_by("-scheduled_at")[:5]
         )
 
-        serializer = AppointmantSerializer(
+        serializer = AppointmentSerializer(
             appointments,
             many=True
         )

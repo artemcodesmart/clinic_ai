@@ -86,5 +86,19 @@ class Appointment(BaseModel):
     )
     notes = models.TextField(blank=True)
 
+    idempotency_key = models.UUIDField(
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["clinic", "idempotency_key"],
+                condition=models.Q(idempotency_key__isnull=False),
+                name="unique_clinic_idempotency_key",
+            )
+        ]
+
     def __str__(self):
         return f"{self.lead.phone} - {self.scheduled_at}"

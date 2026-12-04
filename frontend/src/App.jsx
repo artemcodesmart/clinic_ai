@@ -15,12 +15,14 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminAppointments from "./pages/AdminAppointments";
 import ClinicRegister from "./pages/ClinicRegister.jsx";
 import AdminWebsite from "./pages/AdminWebsite";
+import PatientDashboard from "./pages/PatientDashboard.jsx";
 
 function App() {
   return (
   <BrowserRouter>
   <Routes>
   <Route path="/login" element={<Login />}/>
+  <Route path="/patient" element={<ProtectedRoute allowedRole="patient"> <PatientDashboard /></ProtectedRoute>}/>
   <Route path="/" element={<Home />} />
   <Route path="/contacts" element={<Contacts />} />
   <Route path="/conversations" element={<Conversations />}/>

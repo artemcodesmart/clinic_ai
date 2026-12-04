@@ -11,6 +11,16 @@ SECRET_KEY = env("SECRET_KEY")
 DEBUG = env.bool("DEBUG",default=False)
 REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379")
 
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "TIMEOUT": 300,
+        "KEY_PREFIX": "clinic",
+    }
+}
+
+
 
 ALLOWED_HOSTS = []
 
@@ -29,7 +39,8 @@ INSTALLED_APPS = [
     "clinics",
     "channels",
     "conversations.apps.ConversationsConfig",
-    "appointments",
+    "appointments.apps.AppointmentsConfig",
+
     "core_events",
     "ai.apps.AiConfig",
 

@@ -3,12 +3,18 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.generics import ListCreateAPIView,UpdateAPIView,ListAPIView
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from appointments.services import get_clinic_doctors
 
 from appointments.models import Appointment,Doctor
-from appointments.serializers import AppointmantSerializer,AppointmentStatusSerializer,DoctorSerializer,AppointmentEditSerializer
-
+from appointments.serializers import AppointmentSerializer,AppointmentStatusSerializer,DoctorSerializer,AppointmentEditSerializer
+from leads.serializers import LeadSerializer
+from leads.models import Lead
+from appointments.selectors import PatientSelector
+from django.shortcuts import get_object_or_404
 class AppointmentListCreateAPIView(ListCreateAPIView):
-    serializer_class = AppointmantSerializer
+    serializer_class = AppointmentSerializer
     permission_classes = [IsAuthenticated]
 
 
@@ -77,22 +83,27 @@ class AppointmentStatusUpdateAPIView(UpdateAPIView):
 
 
 
-
 class DoctorListAPIView(ListAPIView):
     serializer_class = DoctorSerializer
     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self):
-        clinic = getattr(self.request.user, "clinic", None)
+    def list(self, request, *args, **kwargs):
+        clinic = getattr(request.user, "clinic", None)
 
         if not clinic:
-            return Doctor.objects.none()
+            return Response([])
 
-        return Doctor.objects.filter(
-            clinic=clinic,
-            is_active=True,
-        )
+        doctors = get_clinic_doctors(clinic)
 
+        page = self.paginate_queryset(doctors)
+
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(doctors, many=True)
+
+        return Response(serializer.data)
 
 
 class AppointmentEditAPIView(UpdateAPIView):
@@ -113,3 +124,31 @@ class AppointmentEditAPIView(UpdateAPIView):
         return super().get_serializer(*args, **kwargs)
 
 # Create your views here.
+
+
+class PatientDashboardAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        lead = get_object_or_404(Lead,user=request.user)
+
+        upcoming = PatientSelector.get_upcoming_appointments(lead)
+        history = PatientSelector.get_appointment_history(lead)
+        cancelled = PatientSelector.get_cancelled_appointments(lead)
+
+        return Response({
+            "patient": LeadSerializer(lead).data,
+            "upcoming_appointments": AppointmentSerializer(
+                upcoming,
+                many=True,
+            ).data,
+            "appointment_history": AppointmentSerializer(
+                history,
+                many=True,
+            ).data,
+            "cancelled_appointments": AppointmentSerializer(
+                cancelled,
+                many=True,
+            ).data,
+        })
+

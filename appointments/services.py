@@ -2,9 +2,34 @@
 from datetime import datetime, time,date, timedelta
 
 from django.utils import timezone
-from django.db import transaction
+from django.db import transaction,IntegrityError
 
 from .models import Appointment, Doctor, DoctorWorkingHours
+from django.core.cache import cache
+
+
+
+
+def get_clinic_doctors(clinic):
+    cache_key = f"clinic:{clinic.id}:doctors"
+
+    doctors = cache.get(cache_key)
+
+    if doctors is not None:
+        return doctors
+
+    doctors = list(
+        Doctor.objects.filter(
+            clinic=clinic,
+            is_active=True,
+        )
+        .order_by("name")
+        .values("id", "name", "specialty")
+    )
+
+    cache.set(cache_key, doctors, timeout=300)
+
+    return doctors
 
 
 def get_available_slots(clinic, date, duration_minutes=40, step_minutes=15):
@@ -102,6 +127,7 @@ def get_available_slots(clinic, date, duration_minutes=40, step_minutes=15):
 
     return result
 
+
 @transaction.atomic
 def book_appointment(
     conversation,
@@ -109,6 +135,7 @@ def book_appointment(
     appointment_date,
     start_time,
     duration_minutes=40,
+    idempotency_key=None,
 ):
     if conversation.pending_action in ("reschedule", "cancel"):
         return {
@@ -118,6 +145,7 @@ def book_appointment(
                 "Не создавай новую запись через book_appointment."
             ),
         }
+
     lead = conversation.lead
     clinic = lead.clinic
 
@@ -136,6 +164,42 @@ def book_appointment(
             "message": "Некорректные дата или время.",
         }
 
+    scheduled_at = timezone.make_aware(
+        datetime.combine(selected_date, selected_time)
+    )
+
+    # 1. Проверяем, не выполнялась ли эта операция раньше.
+    if idempotency_key is not None:
+        existing_appointment = Appointment.objects.filter(
+            clinic=clinic,
+            idempotency_key=idempotency_key,
+        ).first()
+
+        if existing_appointment:
+            same_request = (
+                existing_appointment.lead_id == lead.id
+                and str(existing_appointment.doctor_id) == str(doctor_id)
+                and existing_appointment.scheduled_at == scheduled_at
+                and existing_appointment.duration_minutes == duration_minutes
+            )
+
+            if not same_request:
+                return {
+                    "success": False,
+                    "message": (
+                        "Idempotency key was already used "
+                        "for another booking."
+                    ),
+                }
+
+            return {
+                "success": True,
+                "appointment_id": str(existing_appointment.id),
+                "status": existing_appointment.status,
+                "message": "Appointment already exists.",
+            }
+
+    # 2. Блокируем врача.
     doctor = (
         Doctor.objects.select_for_update()
         .filter(
@@ -152,6 +216,37 @@ def book_appointment(
             "message": "Врач не найден или недоступен.",
         }
 
+    if idempotency_key is not None:
+        existing_appointment = Appointment.objects.filter(
+            clinic=clinic,
+            idempotency_key=idempotency_key,
+        ).first()
+
+        if existing_appointment:
+            same_request = (
+                existing_appointment.lead_id == lead.id
+                and existing_appointment.doctor_id == doctor.id
+                and existing_appointment.scheduled_at == scheduled_at
+                and existing_appointment.duration_minutes == duration_minutes
+            )
+
+            if not same_request:
+                return {
+                    "success": False,
+                    "message": (
+                        "Idempotency key was already used "
+                        "for another booking."
+                    ),
+                }
+
+            return {
+                "success": True,
+                "appointment_id": str(existing_appointment.id),
+                "status": existing_appointment.status,
+                "message": "Appointment already exists.",
+            }
+
+    # 3. Проверяем актуальную доступность времени.
     available_slots = get_available_slots(
         clinic,
         selected_date,
@@ -177,30 +272,63 @@ def book_appointment(
             ),
         }
 
-    scheduled_at = timezone.make_aware(
-        datetime.combine(selected_date, selected_time)
-    )
+    # 4. Создаём запись.
+    try:
+        with transaction.atomic():
+            appointment = Appointment.objects.create(
+                clinic=clinic,
+                lead=lead,
+                doctor=doctor,
+                scheduled_at=scheduled_at,
+                duration_minutes=duration_minutes,
+                status="pending",
+                idempotency_key=idempotency_key,
+            )
 
-    appointment = Appointment.objects.create(
-        clinic=clinic,
-        lead=lead,
-        doctor=doctor,
-        scheduled_at=scheduled_at,
-        duration_minutes=duration_minutes,
-        status="pending",
-    )
+    except IntegrityError:
+        # Без ключа конфликт идемпотентности невозможен.
+        if idempotency_key is None:
+            raise
 
+        # Возможно, параллельный запрос уже создал эту запись.
+        existing_appointment = Appointment.objects.filter(
+            clinic=clinic,
+            idempotency_key=idempotency_key,
+        ).first()
+
+        if existing_appointment is None:
+            raise
+
+        same_request = (
+            existing_appointment.lead_id == lead.id
+            and str(existing_appointment.doctor_id) == str(doctor.id)
+            and existing_appointment.scheduled_at == scheduled_at
+            and existing_appointment.duration_minutes == duration_minutes
+        )
+
+        if not same_request:
+            return {
+                "success": False,
+                "message": (
+                    "Idempotency key was already used "
+                    "for another booking."
+                ),
+            }
+
+        return {
+            "success": True,
+            "appointment_id": str(existing_appointment.id),
+            "status": existing_appointment.status,
+            "message": "Appointment already exists.",
+        }
+
+    # 5. Возвращаем результат успешного создания.
     return {
         "success": True,
         "appointment_id": str(appointment.id),
-        "doctor_name": doctor.name,
-        "specialty": doctor.specialty,
-        "date": selected_date.isoformat(),
-        "start_time": selected_slot["start_time"],
-        "end_time": selected_slot["end_time"],
         "status": appointment.status,
+        "message": "Appointment successfully created.",
     }
-
 
 def get_patient_appointments(conversation):
     """Возвращает будущие активные записи пациента из текущей беседы."""

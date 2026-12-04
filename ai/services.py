@@ -1,11 +1,15 @@
 
+
 import json
 import logging
+from openai import OpenAIError
+import uuid
 
 from ai.clients.openai_client import OpenAIClient
 from ai.prompts.receptionist import get_system_prompt
 from ai.tools.definitions import TOOLS
 from ai.tools.executor import execute_tool
+
 
 
 logger = logging.getLogger(__name__)
@@ -47,10 +51,18 @@ class AIService:
 
         for _ in range(5):
 
-            assistant_message = cls.client.chat(
-                messages,
-                tools=TOOLS,
-            )
+            try:
+                assistant_message = cls.client.chat(
+                    messages,
+                    tools=TOOLS,
+                )
+            except (OpenAIError, RuntimeError):
+                logger.exception("OpenAI API request failed")
+
+                return (
+                    "Сейчас система временно недоступна. "
+                    "Пожалуйста, попробуйте немного позже."
+                )
 
             print("AI TOOL CALLS:", assistant_message.tool_calls)
             print("AI CONTENT:", assistant_message.content)
@@ -58,6 +70,14 @@ class AIService:
             # OpenAI ответил обычным текстом
             if not assistant_message.tool_calls:
                 content = assistant_message.content or ""
+                if not content.strip():
+                    logger.warning("OpenAI returned empty content.")
+
+                    return (
+                        "Не удалось получить ответ. "
+                        "Пожалуйста, попробуйте ещё раз."
+                    )
+
 
                 # Проверяем, не выдаёт ли AI обычный текст
                 # за подтверждение реально созданной записи.
@@ -103,12 +123,20 @@ class AIService:
                         tool_call.function.arguments
                     )
 
+                    idempotency_key = None
+
+                    if tool_name == "book_appointment":
+                        idempotency_key = uuid.uuid5(
+                            uuid.NAMESPACE_URL,
+                            f"openai-tool-call:{tool_call.id}",
+                        )
+
                     result = execute_tool(
                         conversation=conversation,
                         tool_name=tool_name,
                         arguments=arguments,
+                        idempotency_key=idempotency_key,
                     )
-
                 except Exception:
                     logger.exception(
                         "Error executing AI tool: %s",
