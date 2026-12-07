@@ -1,5 +1,6 @@
 
 from datetime import date, timedelta
+from collections import defaultdict
 
 from django.utils import timezone
 
@@ -85,19 +86,29 @@ def execute_tool(conversation,
             duration_minutes=duration,
         )
 
+        grouped_slots = defaultdict(list)
+
+        for slot in sorted(
+                slots,
+                key=lambda item: (
+                        item["start_time"],
+                        item["doctor_name"],
+                ),
+        ):
+            grouped_slots[slot["doctor_id"]].append(slot)
+
+        saved_slots = []
+
+        for doctor_slots in grouped_slots.values():
+            saved_slots.extend(doctor_slots[:5])
+
         saved_slots = [
             {
                 **slot,
                 "doctor_id": str(slot["doctor_id"]),
                 "date": str(slot["date"]),
             }
-            for slot in sorted(
-                slots,
-                key=lambda item: (
-                    item["start_time"],
-                    item["doctor_name"],
-                ),
-            )[:5]
+            for slot in saved_slots
         ]
 
         conversation.pending_slots = saved_slots
@@ -186,7 +197,79 @@ def execute_tool(conversation,
             "slots": offered_slots,
         }
 
+    if tool_name == "show_more_slots":
+        previous_slots = conversation.pending_slots or []
 
+        if not previous_slots:
+            return {
+                "success": False,
+                "message": "Сначала нужно найти свободное время.",
+            }
+
+        requested_date = date.fromisoformat(
+            str(previous_slots[0]["date"])
+        )
+        duration = int(previous_slots[0]["duration_minutes"])
+
+        slots = get_available_slots(
+            clinic,
+            requested_date,
+            duration_minutes=duration,
+        )
+
+        shown = {
+            (
+                str(slot["doctor_id"]),
+                str(slot["date"]),
+                str(slot["start_time"])[:5],
+            )
+            for slot in previous_slots
+        }
+
+        grouped = defaultdict(list)
+
+        for slot in sorted(
+                slots,
+                key=lambda item: (
+                        item["start_time"],
+                        item["doctor_name"],
+                ),
+        ):
+            key = (
+                str(slot["doctor_id"]),
+                str(slot["date"]),
+                str(slot["start_time"])[:5],
+            )
+
+            if key not in shown:
+                grouped[str(slot["doctor_id"])].append(slot)
+
+        new_slots = []
+
+        for doctor_slots in grouped.values():
+            new_slots.extend(doctor_slots[:5])
+
+        new_slots = [
+            {
+                **slot,
+                "doctor_id": str(slot["doctor_id"]),
+                "date": str(slot["date"]),
+            }
+            for slot in new_slots
+        ]
+
+        conversation.pending_slots = previous_slots + new_slots
+        conversation.save(update_fields=["pending_slots"])
+
+        return {
+            "success": True,
+            "slots": new_slots,
+            "message": (
+                "Следующие свободные слоты."
+                if new_slots
+                else "Больше свободных слотов нет."
+            ),
+        }
 
     # 4. Создание записи
     if tool_name == "book_appointment":
@@ -204,9 +287,13 @@ def execute_tool(conversation,
 
         # Нормализуем имя: Dr. Ahmet и Dr.Ahmet
         # должны считаться одним врачом.
+        print("AI ARGUMENTS:", arguments)
+        print("PENDING SLOTS:", conversation.pending_slots)
         normalized_name = "".join(
             requested["doctor_name"].split()
         ).casefold()
+        print("BOOKING ARGUMENTS:", arguments)
+        print("PENDING SLOTS:", conversation.pending_slots)
 
         selected_slot = next(
             (
@@ -239,7 +326,9 @@ def execute_tool(conversation,
                 "success": False,
                 "message": "Недопустимая длительность слота.",
             }
-
+        print("AI REQUESTED TIME:", requested["start_time"])
+        print("SELECTED SLOT TIME:", selected_slot["start_time"])
+        print("SELECTED SLOT:", selected_slot)
         result = book_appointment(
             conversation=conversation,
             doctor_id=selected_slot["doctor_id"],
@@ -248,6 +337,8 @@ def execute_tool(conversation,
             duration_minutes=duration,
             idempotency_key=idempotency_key,
         )
+        print("BOOKING RESULT:", result)
+
 
         if result.get("success"):
             conversation.pending_slots = []

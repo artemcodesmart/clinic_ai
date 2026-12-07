@@ -4,6 +4,7 @@ import json
 import logging
 from openai import OpenAIError
 import uuid
+import re
 
 from ai.clients.openai_client import OpenAIClient
 from ai.prompts.receptionist import get_system_prompt
@@ -50,6 +51,108 @@ class AIService:
                 "role": role,
                 "content": message.content,
             })
+
+        # Автоматическая проверка времени после указанного часа.
+
+        # Автоматическая проверка времени после указанного часа.
+        latest_patient = (
+            conversation.messages
+            .filter(role="patient")
+            .order_by("-created_at")
+            .first()
+        )
+
+        if latest_patient:
+            text = latest_patient.content.lower()
+
+            match = re.search(
+                r"после\s*(\d{1,2})(?::(\d{2}))?",
+                text,
+            )
+
+            if match:
+                from datetime import date as date_type
+
+                from appointments.models import Doctor
+
+                after_time = (
+                    f"{int(match.group(1)):02d}:"
+                    f"{int(match.group(2) or 0):02d}"
+                )
+
+                # Берём дату из последнего поиска слотов.
+                if conversation.pending_slots:
+                    requested_date = date_type.fromisoformat(
+                        str(conversation.pending_slots[0]["date"])
+                    )
+                    duration = int(
+                        conversation.pending_slots[0]["duration_minutes"]
+                    )
+
+                    # Ищем все доступные слоты напрямую, без пагинации.
+                    all_slots = get_available_slots(
+                        conversation.lead.clinic,
+                        requested_date,
+                        duration_minutes=duration,
+                    )
+
+                    # Определяем врача из предыдущего ответа AI.
+                    previous_answer = (
+                        conversation.messages
+                        .filter(role="assistant")
+                        .order_by("-created_at")
+                        .first()
+                    )
+
+                    def normalize(value):
+                        return "".join(
+                            char.casefold()
+                            for char in value
+                            if char.isalnum()
+                        )
+
+                    doctor_name = None
+
+                    if previous_answer:
+                        answer = normalize(previous_answer.content)
+
+                        for doctor in Doctor.objects.filter(
+                            clinic=conversation.lead.clinic,
+                            is_active=True,
+                        ):
+                            if normalize(doctor.name) in answer:
+                                doctor_name = doctor.name
+                                break
+
+                    available = [
+                        slot
+                        for slot in all_slots
+                        if slot["start_time"][:5] >= after_time
+                        and (
+                            doctor_name is None
+                            or normalize(slot["doctor_name"])
+                            == normalize(doctor_name)
+                        )
+                    ]
+
+                    available.sort(key=lambda slot: slot["start_time"])
+
+                    if available:
+                        lines = [
+                            f"{slot['doctor_name']} — {slot['start_time']}"
+                            for slot in available
+                        ]
+
+                        return (
+                            f"Свободное время после {after_time} "
+                            f"на {requested_date}:\n"
+                            + "\n".join(lines)
+                        )
+
+                    return (
+                        f"Свободных слотов после {after_time} "
+                        "не найдено."
+                    )
 
         for _ in range(5):
 
