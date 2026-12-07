@@ -10,6 +10,7 @@ from ai.clients.openai_client import OpenAIClient
 from ai.prompts.receptionist import get_system_prompt
 from ai.tools.definitions import TOOLS
 from ai.tools.executor import execute_tool
+from appointments.services import get_available_slots
 import time
 
 
@@ -62,7 +63,7 @@ class AIService:
             .first()
         )
 
-        if latest_patient:
+        if latest_patient and isinstance(latest_patient.content, str):
             text = latest_patient.content.lower()
 
             match = re.search(
@@ -181,36 +182,29 @@ class AIService:
             # OpenAI ответил обычным текстом
             if not assistant_message.tool_calls:
                 content = assistant_message.content or ""
+
                 if not content.strip():
                     logger.warning("OpenAI returned empty content.")
-
                     return (
                         "Не удалось получить ответ. "
                         "Пожалуйста, попробуйте ещё раз."
                     )
 
-
-                # Проверяем, не выдаёт ли AI обычный текст
-                # за подтверждение реально созданной записи.
-                booking_phrases = (
-                    "запись создана",
-                    "вы записаны",
-                    "я записал вас",
-                    "записал вас",
-                    "записываю вас",
-                    "запись оформлена",
-                    "запись забронирована",
+                # Без вызова инструмента нельзя подтверждать новую запись.
+                booking_claim_patterns = (
+                    r"\bзапись\b.{0,60}\b(создана|оформлена|забронирована|подтверждена)\b",
+                    r"\b(вы записаны|я записал вас|записал вас)\b",
+                    r"\bappointment\b.{0,60}\b(created|booked|confirmed)\b",
                 )
 
                 if any(
-                    phrase in content.lower()
-                    for phrase in booking_phrases
+                        re.search(pattern, content.lower())
+                        for pattern in booking_claim_patterns
                 ):
                     logger.warning(
                         "AI attempted to confirm booking without "
                         "calling book_appointment."
                     )
-
                     return (
                         "Я пока не создал запись. "
                         "Пожалуйста, уточните выбранное время."
