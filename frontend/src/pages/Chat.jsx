@@ -18,13 +18,13 @@ function Chat() {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
     const [role, setRole] = useState(null);
-    const messagesEndRef = useRef(null);
 
+    const chatBodyRef = useRef(null);
     const wsRef = useRef(null);
+    const didInitialScrollRef = useRef(false);
+    const isNearBottomRef = useRef(true);
 
-    // =========================
-    // LOAD CURRENT USER
-    // =========================
+    // LOAD USER
 
     useEffect(() => {
         let cancelled = false;
@@ -35,14 +35,13 @@ function Chat() {
 
                 if (!cancelled) {
                     setRole(response.data.role);
+
                     localStorage.setItem(
                         "user_role",
                         response.data.role
                     );
                 }
             } catch (error) {
-                console.error("USER ERROR:", error);
-
                 if (!cancelled) {
                     setError(
                         error.response?.status === 401
@@ -60,15 +59,17 @@ function Chat() {
         };
     }, []);
 
-    // =========================
     // LOAD MESSAGES
-    // =========================
 
     useEffect(() => {
         let cancelled = false;
 
         const loadMessages = async () => {
+            setLoading(true);
+            setError("");
+
             if (!conversationId) {
+                setMessages([]);
                 setLoading(false);
                 return;
             }
@@ -80,9 +81,6 @@ function Chat() {
             }
 
             try {
-                setLoading(true);
-                setError("");
-
                 const response = await api.get(
                     `/conversations/${conversationId}/messages/`
                 );
@@ -91,13 +89,9 @@ function Chat() {
                     setMessages(response.data);
                 }
             } catch (error) {
-                console.error("MESSAGES ERROR:", error);
-
                 if (!cancelled) {
                     if (error.response?.status === 401) {
-                        setError(
-                            "Сессия истекла. Войдите снова."
-                        );
+                        setError("Сессия истекла. Войдите снова.");
                     } else if (
                         error.response?.status === 403 ||
                         error.response?.status === 404
@@ -125,15 +119,17 @@ function Chat() {
         };
     }, [conversationId, isNewConversation]);
 
-    // =========================
-    // MARK AS READ
-    // =========================
+    // RESET SCROLL WHEN CHAT CHANGES
 
     useEffect(() => {
-        if (
-            !conversationId ||
-            isNewConversation
-        ) {
+        didInitialScrollRef.current = false;
+        isNearBottomRef.current = true;
+    }, [conversationId]);
+
+    // MARK AS READ
+
+    useEffect(() => {
+        if (!conversationId || isNewConversation) {
             return;
         }
 
@@ -150,15 +146,10 @@ function Chat() {
         markAsRead();
     }, [conversationId, isNewConversation]);
 
-    // =========================
     // WEBSOCKET
-    // =========================
 
     useEffect(() => {
-        if (
-            !conversationId ||
-            isNewConversation
-        ) {
+        if (!conversationId || isNewConversation) {
             return;
         }
 
@@ -168,25 +159,21 @@ function Chat() {
             setError("Сессия истекла. Войдите снова.");
             return;
         }
-        const wsBase =
-  import.meta.env.VITE_WS_URL ||
-  "ws://127.0.0.1:8001";
 
-        const wsUrl = `${wsBase}/ws/conversation/${conversationId}/?token=${encodeURIComponent(token)}`;
+        const wsBase =
+            import.meta.env.VITE_WS_URL ||
+            "ws://127.0.0.1:8001";
+
+        const wsUrl =
+            `${wsBase}/ws/conversation/${conversationId}/?token=${encodeURIComponent(token)}`;
 
         const ws = new WebSocket(wsUrl);
 
         wsRef.current = ws;
 
-        ws.onopen = () => {
-            console.log("WebSocket connected");
-        };
-
         ws.onmessage = (event) => {
             try {
                 const data = JSON.parse(event.data);
-
-                console.log("WS MESSAGE:", data);
 
                 setMessages((previousMessages) => {
                     const exists = previousMessages.some(
@@ -200,23 +187,12 @@ function Chat() {
                     return [...previousMessages, data];
                 });
             } catch (error) {
-                console.error(
-                    "WebSocket message parse error:",
-                    error
-                );
+                console.error("WebSocket parse error:", error);
             }
         };
 
         ws.onerror = (error) => {
             console.error("WebSocket ERROR:", error);
-        };
-
-        ws.onclose = (event) => {
-            console.log(
-                "WebSocket disconnected:",
-                event.code,
-                event.reason
-            );
         };
 
         return () => {
@@ -233,16 +209,54 @@ function Chat() {
         };
     }, [conversationId, isNewConversation]);
 
-    // =========================
+    // SCROLL HANDLING
+
+    const handleScroll = () => {
+        const container = chatBodyRef.current;
+
+        if (!container) return;
+
+        const distanceFromBottom =
+            container.scrollHeight -
+            container.scrollTop -
+            container.clientHeight;
+
+        isNearBottomRef.current = distanceFromBottom < 100;
+    };
+
+    useEffect(() => {
+        if (loading) return;
+
+        const container = chatBodyRef.current;
+
+        if (!container) return;
+
+        if (!didInitialScrollRef.current) {
+            container.scrollTop = container.scrollHeight;
+
+            didInitialScrollRef.current = true;
+            isNearBottomRef.current = true;
+
+            return;
+        }
+
+        if (isNearBottomRef.current) {
+            container.scrollTop = container.scrollHeight;
+        }
+    }, [messages, loading]);
+
+    // QUICK ACTIONS
+
+    const handleQuickAction = (text) => {
+        setMessageText(text);
+    };
+
     // SEND MESSAGE
-    // =========================
 
     const sendMessage = async () => {
         const text = messageText.trim();
 
-        if (!text || sending) {
-            return;
-        }
+        if (!text || sending) return;
 
         if (!role) {
             setError("Определяем пользователя. Попробуйте ещё раз.");
@@ -268,12 +282,8 @@ function Chat() {
 
             const response = await api.post(endpoint, data);
 
-            console.log("SEND RESPONSE:", response.data);
-
             setMessageText("");
 
-            // Для нового чата backend должен вернуть ID
-            // созданного разговора.
             if (
                 isNewConversation &&
                 response.data.conversation_id
@@ -282,11 +292,10 @@ function Chat() {
                     `/chat/${response.data.conversation_id}`,
                     { replace: true }
                 );
+
                 return;
             }
 
-            // Если сообщение не приходит через WebSocket,
-            // обновляем список через API.
             if (!isNewConversation) {
                 const messagesResponse = await api.get(
                     `/conversations/${conversationId}/messages/`
@@ -295,8 +304,6 @@ function Chat() {
                 setMessages(messagesResponse.data);
             }
         } catch (error) {
-            console.error("SEND ERROR:", error);
-
             if (error.response?.status === 401) {
                 setError("Сессия истекла. Войдите снова.");
             } else if (
@@ -315,9 +322,7 @@ function Chat() {
         }
     };
 
-    // =========================
-    // ENTER TO SEND
-    // =========================
+    // KEYBOARD
 
     const handleKeyDown = (event) => {
         if (
@@ -328,154 +333,212 @@ function Chat() {
             sendMessage();
         }
     };
-    useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-        behavior: "smooth",
-    });
-}, [messages]);
-
-    // =========================
-    // LOADING
-    // =========================
 
     if (loading) {
-        return <div>Загрузка...</div>;
+        return (
+            <div className="chat-loading">
+                <div className="chat-loading-spinner" />
+                <span>Загрузка чата...</span>
+            </div>
+        );
     }
 
-    // =========================
-    // RENDER
-    // =========================
+    return (
+        <div className="chat-page">
 
+            <header className="chat-header">
+                <div className="chat-header-left">
 
-return (
-    <div className="chat-page">
+                    <button
+                        className="chat-back-button"
+                        onClick={() => navigate("/conversations")}
+                        aria-label="Назад к диалогам"
+                    >
+                        ←
+                    </button>
 
-        <header className="chat-header">
-            <div className="chat-header-left">
-                <button
-                    className="chat-back-button"
-                    onClick={() => navigate("/conversations")}
-                    aria-label="Назад к диалогам"
-                >
-                    ←
-                </button>
+                    <div className="chat-avatar">
+                        ✦
+                    </div>
 
-                <div className="chat-avatar">
-                    ✦
-                </div>
+                    <div className="chat-header-info">
+                        <h2>Dental Clinic</h2>
 
-                <div className="chat-header-info">
-                    <h2>Dental Clinic</h2>
-                    <span>
-                        <i className="online-indicator" />
-                        {role === "admin"
-                            ? "Администратор"
-                            : "Поддержка пациентов"}
-                    </span>
-                </div>
-            </div>
+                        <span>
+                            <i className="online-indicator" />
 
-            <LogoutButton />
-        </header>
-
-        <main className="chat-body">
-
-            <div className="chat-welcome">
-                <div className="chat-welcome-icon">✦</div>
-                <h3>Добро пожаловать!</h3>
-                <p>
-                    Здесь вы можете задать вопрос,
-                    узнать информацию о клинике
-                    или записаться на приём.
-                </p>
-            </div>
-
-            {error && (
-                <div className="chat-error">
-                    {error}
-                </div>
-            )}
-
-            {messages.map((message) => (
-                <div
-                    key={message.id}
-                    className={`message ${
-                        message.role === "admin"
-                            ? "admin-message"
-                            : message.role === "assistant"
-                              ? "assistant-message"
-                              : "patient-message"
-                    }`}
-                >
-                    <div className="message-content">
-
-                        <strong>
-                            {message.role === "admin"
+                            {role === "admin"
                                 ? "Администратор"
-                                : message.role === "assistant"
-                                  ? "AI Assistant"
-                                  : "Вы"}
-                        </strong>
-
-                        <p>
-                            {message.content ??
-                                message.text ??
-                                ""}
-                        </p>
-
-                        {message.created_at && (
-                            <small>
-                                {new Date(
-                                    message.created_at
-                                ).toLocaleTimeString([], {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                })}
-                            </small>
-                        )}
-
+                                : "AI-помощник клиники"}
+                        </span>
                     </div>
                 </div>
-            ))}
 
-            <div ref={messagesEndRef} />
+                <LogoutButton />
+            </header>
 
-        </main>
-
-        <form
-            className="chat-input-container"
-            onSubmit={(event) => {
-                event.preventDefault();
-                sendMessage();
-            }}
-        >
-            <textarea
-                value={messageText}
-                onChange={(event) =>
-                    setMessageText(event.target.value)
-                }
-                onKeyDown={handleKeyDown}
-                placeholder="Напишите сообщение..."
-                disabled={sending}
-                rows={1}
-            />
-
-            <button
-                type="submit"
-                disabled={
-                    sending ||
-                    !messageText.trim() ||
-                    !role
-                }
+            <main
+                className="chat-body"
+                ref={chatBodyRef}
+                onScroll={handleScroll}
             >
-                {sending ? "..." : "↑"}
-            </button>
-        </form>
 
-    </div>
-);
+                {messages.length === 0 && (
+                    <div className="chat-welcome">
 
+                        <div className="chat-welcome-icon">
+                            ✦
+                        </div>
+
+                        <div className="chat-welcome-label">
+                            DENTAL AI ASSISTANT
+                        </div>
+
+                        <h3>Добро пожаловать!</h3>
+
+                        <p>
+                            Я AI-ассистент стоматологической клиники.
+                            Помогу подобрать врача, узнать стоимость
+                            услуг и записаться на приём.
+                        </p>
+
+                        <div className="quick-actions">
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleQuickAction(
+                                        "Хочу записаться на приём"
+                                    )
+                                }
+                            >
+                                <span>📅</span>
+                                Записаться на приём
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleQuickAction(
+                                        "Какие врачи работают в клинике?"
+                                    )
+                                }
+                            >
+                                <span>👨‍⚕️</span>
+                                Наши врачи
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleQuickAction(
+                                        "Какие услуги и цены доступны?"
+                                    )
+                                }
+                            >
+                                <span>💎</span>
+                                Услуги и цены
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleQuickAction(
+                                        "Расскажите о клинике"
+                                    )
+                                }
+                            >
+                                <span>ℹ️</span>
+                                О клинике
+                            </button>
+
+                        </div>
+                    </div>
+                )}
+
+                {error && (
+                    <div className="chat-error">
+                        {error}
+                    </div>
+                )}
+
+                {messages.map((message) => (
+                    <div
+                        key={message.id}
+                        className={`message ${
+                            message.role === "admin"
+                                ? "admin-message"
+                                : message.role === "assistant"
+                                    ? "assistant-message"
+                                    : "patient-message"
+                        }`}
+                    >
+                        <div className="message-content">
+
+                            <strong>
+                                {message.role === "admin"
+                                    ? "Администратор"
+                                    : message.role === "assistant"
+                                        ? "AI Assistant"
+                                        : "Вы"}
+                            </strong>
+
+                            <p>
+                                {message.content ??
+                                    message.text ??
+                                    ""}
+                            </p>
+
+                            {message.created_at && (
+                                <small>
+                                    {new Date(
+                                        message.created_at
+                                    ).toLocaleTimeString([], {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                    })}
+                                </small>
+                            )}
+
+                        </div>
+                    </div>
+                ))}
+
+            </main>
+
+            <form
+                className="chat-input-container"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    sendMessage();
+                }}
+            >
+                <textarea
+                    value={messageText}
+                    onChange={(event) =>
+                        setMessageText(event.target.value)
+                    }
+                    onKeyDown={handleKeyDown}
+                    placeholder="Напишите сообщение..."
+                    disabled={sending}
+                    rows={1}
+                />
+
+                <button
+                    type="submit"
+                    disabled={
+                        sending ||
+                        !messageText.trim() ||
+                        !role
+                    }
+                    aria-label="Отправить сообщение"
+                >
+                    {sending ? "..." : "↑"}
+                </button>
+            </form>
+
+        </div>
+    );
 }
 
 export default Chat;
-

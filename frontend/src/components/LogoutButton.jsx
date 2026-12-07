@@ -1,4 +1,4 @@
-
+import "./LogoutButton.css";
 function LogoutButton() {
     const handleLogout = () => {
         localStorage.removeItem("access_token");
@@ -9,7 +9,7 @@ function LogoutButton() {
     };
 
     return (
-        <button onClick={handleLogout}>
+        <button className="logout-button" onClick={handleLogout}>
             Logout
         </button>
     );
