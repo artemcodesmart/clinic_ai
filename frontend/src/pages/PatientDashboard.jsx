@@ -1,219 +1,377 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
-import "./PatientDashboard.css";
 
-function formatDate(value) {
-    if (!value) return "Дата не указана";
+import StatisticsCards from "../components/patient/StatisticsCards";
+import NextAppointment from "../components/patient/NextAppointment";
+import WelcomeCard from "../components/patient/WelcomeCard";
+import AppointmentList from "../components/patient/AppointmentList";
+import PatientHeader from "../components/patient/PatientHeader";
+import PatientSidebar from "../components/patient/PatientSidebar";
+import PatientMobileNav from "../components/patient/PatientMobileNav";
+import AppointmentModal from "../components/patient/AppointmentModal";
 
-    return new Date(value).toLocaleString("ru-RU", {
-        dateStyle: "medium",
-        timeStyle: "short",
-    });
-}
-
-function AppointmentList({ appointments }) {
-    if (!appointments?.length) {
-        return <div className="empty-state">Записей пока нет</div>;
-    }
-
-    return (
-        <div className="appointment-list">
-            {appointments.map((appointment) => (
-                <article className="appointment-card" key={appointment.id}>
-                    <div className="appointment-date">
-                        <span>Дата и время</span>
-                        <strong>{formatDate(appointment.scheduled_at)}</strong>
-                    </div>
-
-                    <div>
-                        <span>Врач</span>
-                        <strong>
-                            {typeof appointment.doctor === "object"
-                                ? appointment.doctor?.name
-                                : appointment.doctor_name ||
-                                  appointment.doctor ||
-                                  "Не указан"}
-                        </strong>
-                    </div>
-
-                    <span className={`appointment-status ${appointment.status}`}>
-                        {appointment.status || "Статус не указан"}
-                    </span>
-                </article>
-            ))}
-        </div>
-    );
-}
+import {
+    formatDate,
+    getStatusLabel,
+    getStatusStyle,
+    getDoctorName,
+} from "../utils/patientUtils";
 
 function PatientDashboard() {
     const [dashboard, setDashboard] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
+    const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
 
     const navigate = useNavigate();
 
-    useEffect(() => {
-        async function loadDashboard() {
-            try {
-                const response = await api.get(
-                    "/appointments/patient/dashboard/"
-                );
-                setDashboard(response.data);
-            } catch (err) {
-                setError(
-                    err.response?.data?.detail ||
-                    "Не удалось загрузить личный кабинет."
-                );
-            } finally {
-                setLoading(false);
-            }
-        }
+    const handleLogout = () => {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
 
-        loadDashboard();
+        navigate("/login", { replace: true });
+    };
+
+    const loadDashboard = useCallback(async () => {
+        try {
+            const response = await api.get(
+                "/appointments/patient/dashboard/"
+            );
+
+            setDashboard(response.data);
+            setError("");
+        } catch (err) {
+            setError(
+                err.response?.data?.detail ||
+                "Failed to load your dashboard."
+            );
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
+    useEffect(() => {
+        loadDashboard();
+    }, [loadDashboard]);
+
+    const tabs = [
+        { id: "overview", label: "Overview", icon: "⌂" },
+        { id: "upcoming", label: "My Appointments", icon: "▣" },
+        { id: "history", label: "Visit History", icon: "◷" },
+        { id: "cancelled", label: "Cancelled", icon: "×" },
+    ];
+
+    const pageTitles = {
+        overview: "Your Health Starts Here",
+        upcoming: "My Appointments",
+        history: "Visit History",
+        cancelled: "Cancelled Appointments",
+    };
+
     if (loading) {
-        return <div className="dashboard-loading">Загрузка кабинета...</div>;
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7]">
+                <div className="text-center">
+                    <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#dcebe3] border-t-[#477c69]" />
+
+                    <p className="text-sm text-[#668176]">
+                        Loading your dashboard...
+                    </p>
+                </div>
+            </div>
+        );
     }
 
     if (error) {
-        return <div className="dashboard-error">{error}</div>;
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7] p-6">
+                <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
+                    <div className="mb-3 text-3xl text-rose-500">
+                        !
+                    </div>
+
+                    <h2 className="text-lg font-semibold text-[#193b32]">
+                        Unable to Load Dashboard
+                    </h2>
+
+                    <p className="mt-2 text-sm text-[#84958d]">
+                        {error}
+                    </p>
+
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="mt-6 rounded-xl bg-[#477c69] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#356653]"
+                    >
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        );
     }
 
-    const patient = dashboard.patient;
+    const patient = dashboard?.patient || {};
+    const upcomingAppointments = dashboard?.upcoming_appointments || [];
+    const appointmentHistory = dashboard?.appointment_history || [];
+    const cancelledAppointments = dashboard?.cancelled_appointments || [];
 
-    const tabs = [
-        { id: "overview", label: "Обзор", icon: "⌂" },
-        { id: "upcoming", label: "Мои записи", icon: "▣" },
-        { id: "history", label: "История посещений", icon: "◷" },
-        { id: "cancelled", label: "Отменённые", icon: "×" },
-    ];
+    const firstName = patient.name?.trim()?.split(" ")[0] || "Patient";
+
+    const currentAppointments =
+        activeTab === "upcoming"
+            ? upcomingAppointments
+            : activeTab === "history"
+                ? appointmentHistory
+                : cancelledAppointments;
 
     return (
-        <div className="patient-layout">
-            <aside className="patient-sidebar">
-                <div className="patient-brand">
-                    <div className="brand-icon">+</div>
-                    <span>Dental Care</span>
-                </div>
+        <div className="min-h-screen bg-[#f6f8f7] text-[#193b32] lg:flex">
 
-                <div className="sidebar-label">ЛИЧНЫЙ КАБИНЕТ</div>
+            {/* SIDEBAR */}
 
-                <nav className="patient-nav">
-                    {tabs.map((tab) => (
-                        <button
-                            key={tab.id}
-                            className={
-                                activeTab === tab.id ? "nav-item active" : "nav-item"
-                            }
-                            onClick={() => setActiveTab(tab.id)}
-                        >
-                            <span>{tab.icon}</span>
-                            {tab.label}
-                        </button>
-                    ))}
-                </nav>
+            <PatientSidebar
+                tabs={tabs}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                patient={patient}
+                onOpenChat={() => navigate("/conversations")}
+                onLogout={handleLogout}
+            />
 
-                <button
-                    className="sidebar-chat-button"
-                    onClick={() => navigate("/conversations")}
-                >
-                    + Записаться на приём
-                </button>
-            </aside>
+            {/* MAIN CONTENT */}
 
-            <main className="patient-main">
-                <header className="patient-topbar">
-                    <div>
-                        <span className="topbar-label">Личный кабинет</span>
-                        <h1>
-                            {activeTab === "overview" && "Добро пожаловать"}
-                            {activeTab === "upcoming" && "Мои записи"}
-                            {activeTab === "history" && "История посещений"}
-                            {activeTab === "cancelled" && "Отменённые записи"}
-                        </h1>
-                    </div>
+            <main className="min-w-0 flex-1 pb-24 lg:pb-8">
+                <PatientHeader
+                    title={pageTitles[activeTab]}
+                    patientName={patient.name}
+                />
 
-                    <div className="patient-avatar">
-                        {patient.name?.charAt(0)?.toUpperCase() || "P"}
-                    </div>
-                </header>
+                <div className="mx-auto max-w-6xl space-y-8 px-5 py-7 sm:px-8 sm:py-9 lg:px-10">
 
-                {activeTab === "overview" && (
-                    <>
-                        <section className="welcome-card">
-                            <div>
-                                <span>ВАШЕ ЗДОРОВЬЕ — НАШ ПРИОРИТЕТ</span>
-                                <h2>Здравствуйте, {patient.name}!</h2>
-                                <p>
-                                    Здесь вы можете следить за своими записями
-                                    и историей посещений.
-                                </p>
+                    {activeTab === "overview" && (
+                        <>
+                            {/* WELCOME */}
+
+                            <WelcomeCard
+                                firstName={firstName}
+                                onBookAppointment={() =>
+                                    setIsAppointmentModalOpen(true)
+                                }
+                            />
+
+                            {/* STATISTICS */}
+
+                            <StatisticsCards
+                                upcomingCount={upcomingAppointments.length}
+                                completedCount={appointmentHistory.length}
+                                cancelledCount={cancelledAppointments.length}
+                            />
+
+                            {/* NEXT APPOINTMENT */}
+
+                            <NextAppointment
+                                appointments={upcomingAppointments}
+                                onBookAppointment={() =>
+                                    setIsAppointmentModalOpen(true)
+                                }
+                                formatDate={formatDate}
+                                getDoctorName={getDoctorName}
+                                getStatusStyle={getStatusStyle}
+                                getStatusLabel={getStatusLabel}
+                            />
+
+                            {/* PATIENT INFORMATION */}
+
+                            <section>
+                                <div className="mb-4 flex items-center justify-between">
+                                    <h2 className="text-lg font-bold">
+                                        My Information
+                                    </h2>
+                                </div>
+
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="rounded-2xl border border-[#e7eeea] bg-white p-5">
+                                        <p className="text-xs text-[#91a49a]">
+                                            Patient Name
+                                        </p>
+
+                                        <p className="mt-2 font-semibold text-[#365b4e]">
+                                            {patient.name || "Not provided"}
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-2xl border border-[#e7eeea] bg-white p-5">
+                                        <p className="text-xs text-[#91a49a]">
+                                            Phone Number
+                                        </p>
+
+                                        <p className="mt-2 font-semibold text-[#365b4e]">
+                                            {patient.phone || "Not provided"}
+                                        </p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* UPCOMING APPOINTMENTS */}
+
+                            <section>
+                                <div className="mb-5 flex items-center justify-between gap-3">
+                                    <div>
+                                        <h2 className="text-lg font-bold">
+                                            Upcoming Appointments
+                                        </h2>
+
+                                        <p className="mt-1 text-sm text-[#91a49a]">
+                                            Your scheduled clinic visits
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        onClick={() => setActiveTab("upcoming")}
+                                        className="shrink-0 text-sm font-semibold text-[#477c69] hover:text-[#244b3e]"
+                                    >
+                                        View All →
+                                    </button>
+                                </div>
+
+                                <AppointmentList
+                                    appointments={upcomingAppointments}
+                                    getDoctorName={getDoctorName}
+                                    formatDate={formatDate}
+                                    getStatusStyle={getStatusStyle}
+                                    getStatusLabel={getStatusLabel}
+                                />
+                            </section>
+
+                            {/* AI ASSISTANT */}
+
+                            <section className="flex flex-col gap-5 rounded-2xl border border-[#e7eeea] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <div className="mb-2 text-xs font-bold tracking-wider text-[#477c69]">
+                                        DENTAL CARE AI
+                                    </div>
+
+                                    <h2 className="text-lg font-bold">
+                                        Your Virtual Assistant
+                                    </h2>
+
+                                    <p className="mt-2 max-w-lg text-sm leading-6 text-[#84958d]">
+                                        Ask questions about your appointments
+                                        or let our AI assistant help you find
+                                        a convenient time for your visit.
+                                    </p>
+                                </div>
+
                                 <button
                                     onClick={() => navigate("/conversations")}
+                                    className="shrink-0 rounded-xl border border-[#b9d5c7] px-5 py-3 text-sm font-semibold text-[#477c69] transition hover:bg-[#edf5f0]"
                                 >
-                                    Записаться на приём
+                                    Open Chat →
                                 </button>
-                            </div>
-                            <div className="welcome-symbol">✚</div>
-                        </section>
+                            </section>
+                        </>
+                    )}
 
-                        <section className="patient-info-card">
-                            <h2>Мои данные</h2>
-                            <div className="patient-info-grid">
-                                <div>
-                                    <span>Имя</span>
-                                    <strong>{patient.name}</strong>
-                                </div>
-                                <div>
-                                    <span>Телефон</span>
-                                    <strong>{patient.phone}</strong>
-                                </div>
-                            </div>
-                        </section>
+                    {/* UPCOMING APPOINTMENTS TAB */}
 
-                        <section className="dashboard-section">
-                            <div className="section-heading">
-                                <h2>Предстоящие записи</h2>
-                                <button onClick={() => setActiveTab("upcoming")}>
-                                    Все записи →
-                                </button>
+                    {activeTab === "upcoming" && (
+                        <section>
+                            <div className="mb-5">
+                                <h2 className="text-lg font-bold">
+                                    Upcoming Appointments
+                                </h2>
+
+                                <p className="mt-1 text-sm text-[#91a49a]">
+                                    All your active clinic appointments
+                                </p>
                             </div>
 
                             <AppointmentList
-                                appointments={dashboard.upcoming_appointments}
+                                appointments={currentAppointments}
+                                getDoctorName={getDoctorName}
+                                formatDate={formatDate}
+                                getStatusStyle={getStatusStyle}
+                                getStatusLabel={getStatusLabel}
+                            />
+
+                            <button
+                                onClick={() => navigate("/conversations")}
+                                className="mt-6 rounded-xl bg-[#477c69] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#356653]"
+                            >
+                                Book an Appointment →
+                            </button>
+                        </section>
+                    )}
+
+                    {/* VISIT HISTORY TAB */}
+
+                    {activeTab === "history" && (
+                        <section>
+                            <div className="mb-5">
+                                <h2 className="text-lg font-bold">
+                                    Visit History
+                                </h2>
+
+                                <p className="mt-1 text-sm text-[#91a49a]">
+                                    Your previous clinic visits
+                                </p>
+                            </div>
+
+                            <AppointmentList
+                                appointments={currentAppointments}
+                                getDoctorName={getDoctorName}
+                                formatDate={formatDate}
+                                getStatusStyle={getStatusStyle}
+                                getStatusLabel={getStatusLabel}
                             />
                         </section>
-                    </>
-                )}
+                    )}
 
-                {activeTab === "upcoming" && (
-                    <section className="dashboard-section">
-                        <AppointmentList
-                            appointments={dashboard.upcoming_appointments}
-                        />
-                    </section>
-                )}
+                    {/* CANCELLED APPOINTMENTS TAB */}
 
-                {activeTab === "history" && (
-                    <section className="dashboard-section">
-                        <AppointmentList
-                            appointments={dashboard.appointment_history}
-                        />
-                    </section>
-                )}
+                    {activeTab === "cancelled" && (
+                        <section>
+                            <div className="mb-5">
+                                <h2 className="text-lg font-bold">
+                                    Cancelled Appointments
+                                </h2>
 
-                {activeTab === "cancelled" && (
-                    <section className="dashboard-section">
-                        <AppointmentList
-                            appointments={dashboard.cancelled_appointments}
-                        />
-                    </section>
-                )}
+                                <p className="mt-1 text-sm text-[#91a49a]">
+                                    Appointments that have been cancelled
+                                </p>
+                            </div>
+
+                            <AppointmentList
+                                appointments={currentAppointments}
+                                getDoctorName={getDoctorName}
+                                formatDate={formatDate}
+                                getStatusStyle={getStatusStyle}
+                                getStatusLabel={getStatusLabel}
+                            />
+                        </section>
+                    )}
+                </div>
             </main>
+
+            {/* MOBILE NAVIGATION */}
+
+            <PatientMobileNav
+                tabs={tabs}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                onLogout={handleLogout}
+            />
+
+            {/* APPOINTMENT MODAL */}
+
+            {isAppointmentModalOpen && (
+                <AppointmentModal
+                    onClose={() => setIsAppointmentModalOpen(false)}
+                    onBooked={loadDashboard}
+                />
+            )}
+
         </div>
     );
 }

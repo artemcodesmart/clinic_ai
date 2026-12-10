@@ -25,38 +25,44 @@ function PatientRegister() {
         });
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
 
-        setError("");
-        setLoading(true);
+const handleSubmit = async (e) => {
+    e.preventDefault();
 
-        try {
+    setError("");
 
-        console.log("SLUG:", slug);
-        console.log("REGISTER URL:", `/auth/patient-register/${slug}/`);
+    if (form.password.length < 8) {
+        setError("Password must contain at least 8 characters.");
+        return;
+    }
 
-            await api.post(
+    setLoading(true);
 
-                `/auth/patient-register/${slug}/`,
-                form
-            );
+    try {
+        await api.post(
+            `/auth/patient-register/${slug}/`,
+            form
+        );
 
-            navigate("/login");
-        } catch (error) {
-            console.error(error);
+        navigate("/login");
+    } catch (error) {
+        console.error("Registration error:", error.response?.data);
 
-            if (error.response?.data) {
-                setError(
-                    JSON.stringify(error.response.data)
-                );
-            } else {
-                setError("Registration failed");
-            }
-        } finally {
-            setLoading(false);
+        const data = error.response?.data;
+
+        if (data) {
+            const firstError = Object.values(data)
+                .flat()
+                .find((message) => typeof message === "string");
+
+            setError(firstError || "Registration failed. Please try again.");
+        } else {
+            setError("Unable to connect to the server. Please try again.");
         }
-    };
+    } finally {
+        setLoading(false);
+    }
+};
 
 
 return (
@@ -128,7 +134,9 @@ return (
                         placeholder="Enter your full name"
                         value={form.name}
                         onChange={handleChange}
+                        autoComplete="name"
                         required
+
                     />
 
                     <label htmlFor="register-phone">Phone Number</label>
@@ -139,6 +147,7 @@ return (
                         placeholder="Enter your phone number"
                         value={form.phone}
                         onChange={handleChange}
+                        autoComplete="tel"
                         required
                     />
 
@@ -150,6 +159,7 @@ return (
                         placeholder="Enter your email"
                         value={form.email}
                         onChange={handleChange}
+                        autoComplete="email"
                     />
 
                     <label htmlFor="register-username">Username</label>
@@ -160,6 +170,7 @@ return (
                         value={form.username}
                         onChange={handleChange}
                         required
+                        autoComplete="username"
                     />
 
                     <label htmlFor="register-password">Password</label>
@@ -170,6 +181,7 @@ return (
                         placeholder="Create a password"
                         value={form.password}
                         onChange={handleChange}
+                        autoComplete="new-password"
                         required
                     />
 

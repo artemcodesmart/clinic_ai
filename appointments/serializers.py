@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 
 from appointments.models import Appointment,Doctor
+from datetime import date
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
@@ -83,3 +84,13 @@ class AppointmentEditSerializer(serializers.ModelSerializer):
 
         return value
 
+class PatientBookingSerializer(serializers.Serializer):
+    doctor_id = serializers.UUIDField()
+    date = serializers.DateField()
+    start_time = serializers.TimeField()
+    duration_minutes = serializers.IntegerField(
+        min_value=15,
+        max_value=60,
+        default=40,
+    )
+    idempotency_key = serializers.UUIDField()

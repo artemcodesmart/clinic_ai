@@ -6,13 +6,17 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from appointments.services import get_clinic_doctors
+from datetime import date
 
 from appointments.models import Appointment,Doctor
 from appointments.serializers import AppointmentSerializer,AppointmentStatusSerializer,DoctorSerializer,AppointmentEditSerializer
 from leads.serializers import LeadSerializer
+from appointments.serializers import PatientBookingSerializer
+from appointments.services import book_appointment
 from leads.models import Lead
 from appointments.selectors import PatientSelector
 from django.shortcuts import get_object_or_404
+from appointments.services import get_available_slots
 class AppointmentListCreateAPIView(ListCreateAPIView):
     serializer_class = AppointmentSerializer
     permission_classes = [IsAuthenticated]
@@ -84,6 +88,7 @@ class AppointmentStatusUpdateAPIView(UpdateAPIView):
 
 
 class DoctorListAPIView(ListAPIView):
+    queryset = Doctor.objects.none()
     serializer_class = DoctorSerializer
     permission_classes = [IsAuthenticated]
 
@@ -91,7 +96,10 @@ class DoctorListAPIView(ListAPIView):
         clinic = getattr(request.user, "clinic", None)
 
         if not clinic:
-            return Response([])
+            lead = getattr(request.user, "lead", None)
+            clinic = getattr(lead, "clinic", None)
+
+
 
         doctors = get_clinic_doctors(clinic)
 
@@ -152,3 +160,78 @@ class PatientDashboardAPIView(APIView):
             ).data,
         })
 
+
+
+class PatientAvailableSlotsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        lead = getattr(request.user, "lead", None)
+
+        if not lead:
+            return Response(
+                {"error": "Пациент не найден."},
+                status=404,
+            )
+
+        date_value = request.query_params.get("date")
+        doctor_id = request.query_params.get("doctor_id")
+
+        if not date_value or not doctor_id:
+            return Response(
+                {"error": "Укажите врача и дату."},
+                status=400,
+            )
+
+        try:
+            selected_date = date.fromisoformat(date_value)
+        except ValueError:
+            return Response(
+                {"error": "Некорректная дата."},
+                status=400,
+            )
+
+        slots = get_available_slots(
+            clinic=lead.clinic,
+            date=selected_date,
+        )
+
+        result = [
+            slot
+            for slot in slots
+            if str(slot["doctor_id"]) == str(doctor_id)
+        ]
+
+        return Response(result)
+
+
+class PatientBookAppointmentAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        lead = getattr(request.user, "lead", None)
+
+        if not lead:
+            return Response(
+                {"success": False, "message": "Пациент не найден."},
+                status=404,
+            )
+
+        serializer = PatientBookingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+
+        result = book_appointment(
+            lead=lead,
+            doctor_id=data["doctor_id"],
+            appointment_date=data["date"].isoformat(),
+            start_time=data["start_time"].strftime("%H:%M"),
+            duration_minutes=data["duration_minutes"],
+            idempotency_key=data["idempotency_key"],
+        )
+
+        if not result.get("success"):
+            return Response(result, status=400)
+
+        return Response(result, status=201)

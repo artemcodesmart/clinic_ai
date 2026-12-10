@@ -51,12 +51,7 @@ function Header() {
                     <Link to="/contacts">Contact</Link>
                 </nav>
 
-                <button
-                    className="header-booking"
-                    onClick={() => navigate("/register/clinic1")}
-                >
-                    Book Appointment
-                </button>
+
 
             </div>
         </header>

@@ -130,23 +130,31 @@ def get_available_slots(clinic, date, duration_minutes=40, step_minutes=15):
 
 @transaction.atomic
 def book_appointment(
-    conversation,
-    doctor_id,
-    appointment_date,
-    start_time,
-    duration_minutes=40,
-    idempotency_key=None,
+        conversation=None,
+        doctor_id=None,
+        appointment_date=None,
+        start_time=None,
+        duration_minutes=40,
+        idempotency_key=None,
+        lead=None,
 ):
-    if conversation.pending_action in ("reschedule", "cancel"):
+    if conversation is not None:
+        if conversation.pending_action in ("reschedule", "cancel"):
+            return {
+                "success": False,
+                "message": (
+                    "Сейчас обрабатывается изменение существующей записи. "
+                    "Не создавай новую запись через book_appointment."
+                ),
+            }
+
+        lead = conversation.lead
+
+    if lead is None:
         return {
             "success": False,
-            "message": (
-                "Сейчас обрабатывается изменение существующей записи. "
-                "Не создавай новую запись через book_appointment."
-            ),
+            "message": "Пациент не найден.",
         }
-
-    lead = conversation.lead
     clinic = lead.clinic
 
     if not 15 <= duration_minutes <= 60:
