@@ -1,60 +1,75 @@
+
 import { Link } from "react-router-dom";
 
 function PlatformHome() {
     return (
-        <div className="min-h-screen bg-[#f8faf9] text-[#183b35]">
+        <div className="min-h-screen overflow-x-hidden bg-[#F5F8F9] text-[#123D35]">
 
-            <header className="flex items-center justify-between px-[8%] py-6 bg-white border-b border-gray-100">
-                <Link to="/" className="text-2xl font-extrabold">
-                    ✚ Dental Platform<span className="text-emerald-600"></span>
-                </Link>
-
-                <nav className="flex items-center gap-8">
-                    <Link to="/clinics">Find a clinic</Link>
-                    <Link to="/login">Login</Link>
+            {/* Header */}
+            <header className="border-b border-gray-100 bg-white">
+                <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12 lg:py-6">
 
                     <Link
-                        to="/clinic/register"
-                        className="rounded-lg bg-emerald-800 px-5 py-3 text-white hover:bg-emerald-900 transition"
+                        to="/"
+                        className="shrink-0 text-xl font-extrabold tracking-tight sm:text-2xl"
                     >
-                        Create your clinic
+                        <span className="text-[#91AEBB]">✚</span> Dental Platform
                     </Link>
-                </nav>
+
+                    <nav className="flex items-center gap-3 text-sm font-medium sm:gap-6 lg:gap-8">
+                        <Link
+                            to="/clinics"
+                            className="hidden text-gray-600 transition hover:text-[#123D35] sm:block"
+                        >
+                            Find a clinic
+                        </Link>
+
+
+
+
+                    </nav>
+                </div>
             </header>
 
+            {/* Hero */}
             <main>
-                <section className="min-h-[540px] flex items-center bg-gradient-to-r from-emerald-50 to-white px-[8%] py-24">
-                    <div className="max-w-3xl">
-                        <span className="text-xs font-bold tracking-[2px] text-emerald-600">
-                            THE FUTURE OF DENTAL CARE
-                        </span>
+                <section className="flex min-h-[480px] items-center bg-gradient-to-br from-[#EAF1F3] via-white to-[#F5F8F9] px-5 py-20 sm:min-h-[540px] sm:px-8 sm:py-24 lg:px-12">
 
-                        <h1 className="mt-6 text-5xl font-bold leading-tight md:text-6xl">
-                            Everything your dental clinic needs.
-                            <span className="text-emerald-600">
-                                {" "}All in one place.
+                    <div className="mx-auto w-full max-w-7xl">
+                        <div className="max-w-3xl">
+
+                            <span className="inline-block text-[10px] font-bold tracking-[2px] text-[#668995] sm:text-xs">
+                                THE FUTURE OF DENTAL CARE
                             </span>
-                        </h1>
 
-                        <p className="mt-6 max-w-xl text-lg leading-8 text-gray-500">
-                            Manage appointments, connect with patients
-                            and automate communication with AI.
-                        </p>
+                            <h1 className="mt-5 text-4xl font-bold leading-[1.15] tracking-tight sm:mt-6 sm:text-5xl md:text-6xl">
+                                Everything your dental clinic needs.
+                                <span className="block text-[#668995]">
+                                    All in one place.
+                                </span>
+                            </h1>
 
-                        <div className="mt-8 flex flex-wrap gap-4">
-                            <Link
-                                to="/clinic/register"
-                                className="rounded-lg bg-emerald-800 px-6 py-4 font-semibold text-white hover:bg-emerald-900"
-                            >
-                                Create your clinic
-                            </Link>
+                            <p className="mt-5 max-w-xl text-base leading-7 text-gray-500 sm:mt-6 sm:text-lg sm:leading-8">
+                                Manage appointments, connect with patients
+                                and automate communication with AI.
+                            </p>
 
-                            <Link
-                                to="/clinics"
-                                className="rounded-lg border border-emerald-200 bg-white px-6 py-4 font-semibold text-emerald-800"
-                            >
-                                Find a clinic →
-                            </Link>
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
+                                <Link
+                                    to="/clinic/register"
+                                    className="flex min-h-12 items-center justify-center rounded-lg bg-[#123D35] px-6 py-3.5 text-center font-semibold text-white transition hover:bg-[#1B5147]"
+                                >
+                                    Create your clinic
+                                </Link>
+
+                                <Link
+                                    to="/clinics"
+                                    className="flex min-h-12 items-center justify-center rounded-lg border border-[#B7C9CE] bg-white px-6 py-3.5 text-center font-semibold text-[#123D35] transition hover:bg-[#EAF1F3]"
+                                >
+                                    Find a clinic →
+                                </Link>
+                            </div>
+
                         </div>
                     </div>
                 </section>

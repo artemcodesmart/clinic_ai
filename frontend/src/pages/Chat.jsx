@@ -4,7 +4,6 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import api from "../services/api";
 import LogoutButton from "../components/LogoutButton";
-import "./Chat.css";
 
 function Chat() {
     const { conversationId } = useParams();
@@ -25,7 +24,6 @@ function Chat() {
     const isNearBottomRef = useRef(true);
 
     // LOAD USER
-
     useEffect(() => {
         let cancelled = false;
 
@@ -35,18 +33,14 @@ function Chat() {
 
                 if (!cancelled) {
                     setRole(response.data.role);
-
-                    localStorage.setItem(
-                        "user_role",
-                        response.data.role
-                    );
+                    localStorage.setItem("user_role", response.data.role);
                 }
             } catch (error) {
                 if (!cancelled) {
                     setError(
                         error.response?.status === 401
-                            ? "Сессия истекла. Войдите снова."
-                            : "Не удалось определить пользователя."
+                            ? "Session expired. Please log in again."
+                            : "Unable to identify the user."
                     );
                 }
             }
@@ -60,7 +54,6 @@ function Chat() {
     }, []);
 
     // LOAD MESSAGES
-
     useEffect(() => {
         let cancelled = false;
 
@@ -68,13 +61,7 @@ function Chat() {
             setLoading(true);
             setError("");
 
-            if (!conversationId) {
-                setMessages([]);
-                setLoading(false);
-                return;
-            }
-
-            if (isNewConversation) {
+            if (!conversationId || isNewConversation) {
                 setMessages([]);
                 setLoading(false);
                 return;
@@ -91,18 +78,14 @@ function Chat() {
             } catch (error) {
                 if (!cancelled) {
                     if (error.response?.status === 401) {
-                        setError("Сессия истекла. Войдите снова.");
+                        setError("Session expired. Please log in again.");
                     } else if (
                         error.response?.status === 403 ||
                         error.response?.status === 404
                     ) {
-                        setError(
-                            "Чат не найден или у вас нет доступа."
-                        );
+                        setError("Chat not found or you don't have access.");
                     } else {
-                        setError(
-                            "Не удалось загрузить сообщения."
-                        );
+                        setError("Unable to load messages.");
                     }
                 }
             } finally {
@@ -119,25 +102,19 @@ function Chat() {
         };
     }, [conversationId, isNewConversation]);
 
-    // RESET SCROLL WHEN CHAT CHANGES
-
+    // RESET SCROLL
     useEffect(() => {
         didInitialScrollRef.current = false;
         isNearBottomRef.current = true;
     }, [conversationId]);
 
     // MARK AS READ
-
     useEffect(() => {
-        if (!conversationId || isNewConversation) {
-            return;
-        }
+        if (!conversationId || isNewConversation) return;
 
         const markAsRead = async () => {
             try {
-                await api.patch(
-                    `/conversations/${conversationId}/read/`
-                );
+                await api.patch(`/conversations/${conversationId}/read/`);
             } catch (error) {
                 console.error("READ ERROR:", error);
             }
@@ -147,28 +124,23 @@ function Chat() {
     }, [conversationId, isNewConversation]);
 
     // WEBSOCKET
-
     useEffect(() => {
-        if (!conversationId || isNewConversation) {
-            return;
-        }
+        if (!conversationId || isNewConversation) return;
 
         const token = localStorage.getItem("access_token");
 
         if (!token) {
-            setError("Сессия истекла. Войдите снова.");
+            setError("Session expired. Please log in again.");
             return;
         }
 
         const wsBase =
-            import.meta.env.VITE_WS_URL ||
-            "ws://127.0.0.1:8001";
+            import.meta.env.VITE_WS_URL || "ws://127.0.0.1:8001";
 
         const wsUrl =
             `${wsBase}/ws/conversation/${conversationId}/?token=${encodeURIComponent(token)}`;
 
         const ws = new WebSocket(wsUrl);
-
         wsRef.current = ws;
 
         ws.onmessage = (event) => {
@@ -180,9 +152,7 @@ function Chat() {
                         (message) => message.id === data.id
                     );
 
-                    if (exists) {
-                        return previousMessages;
-                    }
+                    if (exists) return previousMessages;
 
                     return [...previousMessages, data];
                 });
@@ -210,10 +180,8 @@ function Chat() {
     }, [conversationId, isNewConversation]);
 
     // SCROLL HANDLING
-
     const handleScroll = () => {
         const container = chatBodyRef.current;
-
         if (!container) return;
 
         const distanceFromBottom =
@@ -228,15 +196,12 @@ function Chat() {
         if (loading) return;
 
         const container = chatBodyRef.current;
-
         if (!container) return;
 
         if (!didInitialScrollRef.current) {
             container.scrollTop = container.scrollHeight;
-
             didInitialScrollRef.current = true;
             isNearBottomRef.current = true;
-
             return;
         }
 
@@ -246,20 +211,18 @@ function Chat() {
     }, [messages, loading]);
 
     // QUICK ACTIONS
-
     const handleQuickAction = (text) => {
         setMessageText(text);
     };
 
     // SEND MESSAGE
-
     const sendMessage = async () => {
         const text = messageText.trim();
 
         if (!text || sending) return;
 
         if (!role) {
-            setError("Определяем пользователя. Попробуйте ещё раз.");
+            setError("Identifying user. Please try again.");
             return;
         }
 
@@ -272,9 +235,7 @@ function Chat() {
                     ? "/conversations/send/"
                     : "/conversations/messages/";
 
-            const data = {
-                content: text,
-            };
+            const data = { content: text };
 
             if (!isNewConversation) {
                 data.conversation_id = conversationId;
@@ -292,7 +253,6 @@ function Chat() {
                     `/chat/${response.data.conversation_id}`,
                     { replace: true }
                 );
-
                 return;
             }
 
@@ -305,16 +265,16 @@ function Chat() {
             }
         } catch (error) {
             if (error.response?.status === 401) {
-                setError("Сессия истекла. Войдите снова.");
+                setError("Session expired. Please log in again.");
             } else if (
                 error.response?.status === 403 ||
                 error.response?.status === 404
             ) {
-                setError("У вас нет доступа к этому чату.");
+                setError("You don't have access to this chat.");
             } else {
                 setError(
                     error.response?.data?.detail ||
-                    "Не удалось отправить сообщение."
+                    "Unable to send message."
                 );
             }
         } finally {
@@ -323,12 +283,8 @@ function Chat() {
     };
 
     // KEYBOARD
-
     const handleKeyDown = (event) => {
-        if (
-            event.key === "Enter" &&
-            !event.shiftKey
-        ) {
+        if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
             sendMessage();
         }
@@ -336,40 +292,43 @@ function Chat() {
 
     if (loading) {
         return (
-            <div className="chat-loading">
-                <div className="chat-loading-spinner" />
-                <span>Загрузка чата...</span>
+            <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#F5F8F9] text-[#668995]">
+                <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#E1E9EB] border-t-[#123D35]" />
+                <span className="text-sm font-medium">Loading chat...</span>
             </div>
         );
     }
 
     return (
-        <div className="chat-page">
+        <div className="flex h-screen flex-col overflow-hidden bg-[#F5F8F9] text-[#123D35]">
 
-            <header className="chat-header">
-                <div className="chat-header-left">
+            {/* HEADER */}
+            <header className="z-10 flex shrink-0 items-center justify-between border-b border-[#E1E9EB] bg-white px-4 py-3 shadow-sm sm:px-8">
+                <div className="flex min-w-0 items-center gap-3">
 
                     <button
-                        className="chat-back-button"
+                        type="button"
                         onClick={() => navigate("/conversations")}
-                        aria-label="Назад к диалогам"
+                        aria-label="Back to conversations"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl text-[#668995] transition hover:bg-[#EAF1F3] hover:text-[#123D35]"
                     >
                         ←
                     </button>
 
-                    <div className="chat-avatar">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#123D35] text-xl text-white">
                         ✦
                     </div>
 
-                    <div className="chat-header-info">
-                        <h2>Dental Clinic</h2>
+                    <div className="min-w-0">
+                        <h2 className="truncate font-semibold text-[#123D35]">
+                            Dental Clinic
+                        </h2>
 
-                        <span>
-                            <i className="online-indicator" />
-
+                        <span className="flex items-center gap-2 text-xs text-[#668995]">
+                            <span className="h-2 w-2 rounded-full bg-emerald-500" />
                             {role === "admin"
-                                ? "Администратор"
-                                : "AI-помощник клиники"}
+                                ? "Administrator"
+                                : "AI Clinic Assistant"}
                         </span>
                     </div>
                 </div>
@@ -377,164 +336,172 @@ function Chat() {
                 <LogoutButton />
             </header>
 
+            {/* MESSAGES */}
             <main
-                className="chat-body"
                 ref={chatBodyRef}
                 onScroll={handleScroll}
+                className="flex-1 overflow-y-auto px-4 py-6 sm:px-8"
             >
+                <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
 
-                {messages.length === 0 && (
-                    <div className="chat-welcome">
+                    {messages.length === 0 && (
+                        <div className="flex min-h-full flex-col items-center justify-center py-10 text-center">
 
-                        <div className="chat-welcome-icon">
-                            ✦
-                        </div>
+                            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-[#123D35] text-3xl text-white shadow-lg">
+                                ✦
+                            </div>
 
-                        <div className="chat-welcome-label">
-                            DENTAL AI ASSISTANT
-                        </div>
+                            <span className="mb-3 text-xs font-bold tracking-[0.2em] text-[#668995]">
+                                DENTAL AI ASSISTANT
+                            </span>
 
-                        <h3>Добро пожаловать!</h3>
+                            <h3 className="mb-3 text-2xl font-semibold text-[#123D35]">
+                                Welcome!
+                            </h3>
 
-                        <p>
-                            Я AI-ассистент стоматологической клиники.
-                            Помогу подобрать врача, узнать стоимость
-                            услуг и записаться на приём.
-                        </p>
-
-                        <div className="quick-actions">
-
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    handleQuickAction(
-                                        "Хочу записаться на приём"
-                                    )
-                                }
-                            >
-                                <span>📅</span>
-                                Записаться на приём
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    handleQuickAction(
-                                        "Какие врачи работают в клинике?"
-                                    )
-                                }
-                            >
-                                <span>👨‍⚕️</span>
-                                Наши врачи
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    handleQuickAction(
-                                        "Какие услуги и цены доступны?"
-                                    )
-                                }
-                            >
-                                <span>💎</span>
-                                Услуги и цены
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    handleQuickAction(
-                                        "Расскажите о клинике"
-                                    )
-                                }
-                            >
-                                <span>ℹ️</span>
-                                О клинике
-                            </button>
-
-                        </div>
-                    </div>
-                )}
-
-                {error && (
-                    <div className="chat-error">
-                        {error}
-                    </div>
-                )}
-
-                {messages.map((message) => (
-                    <div
-                        key={message.id}
-                        className={`message ${
-                            message.role === "admin"
-                                ? "admin-message"
-                                : message.role === "assistant"
-                                    ? "assistant-message"
-                                    : "patient-message"
-                        }`}
-                    >
-                        <div className="message-content">
-
-                            <strong>
-                                {message.role === "admin"
-                                    ? "Администратор"
-                                    : message.role === "assistant"
-                                        ? "AI Assistant"
-                                        : "Вы"}
-                            </strong>
-
-                            <p>
-                                {message.content ??
-                                    message.text ??
-                                    ""}
+                            <p className="mb-8 max-w-md text-sm leading-7 text-[#668995]">
+                                I'm your dental clinic AI assistant.
+                                I can help you find a doctor, learn about
+                                available services and book an appointment.
                             </p>
 
-                            {message.created_at && (
-                                <small>
-                                    {new Date(
-                                        message.created_at
-                                    ).toLocaleTimeString([], {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                    })}
-                                </small>
-                            )}
+                            <div className="grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
 
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleQuickAction("I want to book an appointment")
+                                    }
+                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                >
+                                    <span className="text-xl">📅</span>
+                                    Book an appointment
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleQuickAction("Which doctors work at the clinic?")
+                                    }
+                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                >
+                                    <span className="text-xl">👨‍⚕️</span>
+                                    Our doctors
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleQuickAction("What services and prices are available?")
+                                    }
+                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                >
+                                    <span className="text-xl">💎</span>
+                                    Services and prices
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleQuickAction("Tell me about the clinic")
+                                    }
+                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                >
+                                    <span className="text-xl">ℹ️</span>
+                                    About the clinic
+                                </button>
+
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    )}
 
+                    {error && (
+                        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                            {error}
+                        </div>
+                    )}
+
+                    {messages.map((message) => {
+                        const isAdmin = message.role === "admin";
+                        const isAssistant = message.role === "assistant";
+                        const isOwnMessage = !isAdmin && !isAssistant;
+
+                        return (
+                            <div
+                                key={message.id}
+                                className={`flex w-full ${
+                                    isOwnMessage ? "justify-end" : "justify-start"
+                                }`}
+                            >
+                                <div
+                                    className={`max-w-[90%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[75%] ${
+                                        isOwnMessage
+                                            ? "rounded-br-md bg-[#123D35] text-white"
+                                            : isAdmin
+                                                ? "rounded-bl-md border border-[#E1E9EB] bg-[#EAF1F3] text-[#123D35]"
+                                                : "rounded-bl-md border border-[#E1E9EB] bg-white text-[#123D35]"
+                                    }`}
+                                >
+                                    <strong className="mb-2 block text-xs font-semibold opacity-80">
+                                        {isAdmin
+                                            ? "Administrator"
+                                            : isAssistant
+                                                ? "AI Assistant"
+                                                : "You"}
+                                    </strong>
+
+                                    <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                                        {message.content ?? message.text ?? ""}
+                                    </p>
+
+                                    {message.created_at && (
+                                        <small className="mt-2 block text-right text-[10px] opacity-60">
+                                            {new Date(
+                                                message.created_at
+                                            ).toLocaleTimeString([], {
+                                                hour: "2-digit",
+                                                minute: "2-digit",
+                                            })}
+                                        </small>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })}
+
+                </div>
             </main>
 
+            {/* INPUT */}
             <form
-                className="chat-input-container"
+                className="shrink-0 border-t border-[#E1E9EB] bg-white px-4 py-4 sm:px-8"
                 onSubmit={(event) => {
                     event.preventDefault();
                     sendMessage();
                 }}
             >
-                <textarea
-                    value={messageText}
-                    onChange={(event) =>
-                        setMessageText(event.target.value)
-                    }
-                    onKeyDown={handleKeyDown}
-                    placeholder="Напишите сообщение..."
-                    disabled={sending}
-                    rows={1}
-                />
+                <div className="mx-auto flex w-full max-w-4xl items-end gap-3">
 
-                <button
-                    type="submit"
-                    disabled={
-                        sending ||
-                        !messageText.trim() ||
-                        !role
-                    }
-                    aria-label="Отправить сообщение"
-                >
-                    {sending ? "..." : "↑"}
-                </button>
+                    <textarea
+                        value={messageText}
+                        onChange={(event) => setMessageText(event.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder="Type your message..."
+                        disabled={sending}
+                        rows={1}
+                        className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-[#E1E9EB] bg-[#F5F8F9] px-4 py-3 text-sm text-[#123D35] outline-none transition placeholder:text-[#91AEBB] focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20 disabled:opacity-60"
+                    />
+
+                    <button
+                        type="submit"
+                        disabled={sending || !messageText.trim() || !role}
+                        aria-label="Send message"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#123D35] text-2xl font-semibold text-white transition hover:bg-[#1B5147] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        {sending ? "..." : "↑"}
+                    </button>
+
+                </div>
             </form>
 
         </div>

@@ -17,251 +17,177 @@ function ClinicRegister() {
     const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
-        const { name, value } = e.target;
-
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+        setFormData({
+            ...formData,
+            [e.target.name]: e.target.value,
+        });
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
-        setLoading(true);
         setError("");
+        setLoading(true);
 
         try {
-            await api.post("/auth/register/", formData);
+            await api.post("/auth/register/clinic/", formData);
             navigate("/login");
         } catch (err) {
-            console.log(err.response?.data);
+            const data = err.response?.data;
 
-            setError(
-                err.response?.data?.detail ||
-                "Registration failed. Please check your data."
-            );
+            if (data && typeof data === "object") {
+                const firstError = Object.values(data).flat()[0];
+                setError(firstError || "Registration failed.");
+            } else {
+                setError("Unable to register your clinic.");
+            }
         } finally {
             setLoading(false);
         }
     };
 
-    const fields = [
-        {
-            name: "username",
-            label: "Username",
-            placeholder: "Enter your username",
-            type: "text",
-            required: true,
-        },
-        {
-            name: "email",
-            label: "Email address",
-            placeholder: "Enter your email",
-            type: "email",
-            required: false,
-        },
-        {
-            name: "password",
-            label: "Password",
-            placeholder: "Create a password",
-            type: "password",
-            required: true,
-        },
-        {
-            name: "clinic_name",
-            label: "Clinic name",
-            placeholder: "Enter your clinic name",
-            type: "text",
-            required: true,
-        },
-    ];
-
     return (
-        <div className="min-h-screen bg-white flex flex-col lg:flex-row">
+        <div className="min-h-screen bg-[#F5F8F9] flex items-center justify-center p-4">
+            <div className="w-full max-w-5xl bg-white rounded-3xl shadow-xl overflow-hidden grid md:grid-cols-2">
 
-            {/* LEFT SIDE */}
+                {/* Left Side */}
+                <div className="hidden md:flex flex-col justify-between bg-[#123D35] p-12 text-white">
 
-            <section className="relative hidden lg:flex lg:w-1/2 xl:w-[55%] bg-[#263746] text-white flex-col justify-between p-12 xl:p-16 overflow-hidden">
-
-                <div className="absolute w-[500px] h-[500px] rounded-full border border-white/10 -top-40 -right-40" />
-                <div className="absolute w-[350px] h-[350px] rounded-full border border-white/10 bottom-[-100px] left-[-100px]" />
-
-                <div className="relative z-10 flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-2xl">
-                        ✚
-                    </div>
+                    <Link to="/" className="inline-block">
+                        <h2 className="text-2xl font-bold tracking-wide">
+                            DENTAL<span className="text-[#91AEBB]"> PLATFORM</span>
+                        </h2>
+                    </Link>
 
                     <div>
-                        <h2 className="text-2xl font-bold tracking-wider">
-                            CLINIC<span className="text-[#91AEBB]]">1</span>
-                        </h2>
-                        <p className="text-sm text-white/60">
-                            Dental Care Management
+                        <h1 className="text-4xl font-bold leading-tight mb-6">
+                            Manage Your Clinic in One Place.
+                        </h1>
+
+                        <p className="text-white/70 leading-relaxed">
+                            Manage patient appointments, doctors, and your AI assistant
+                            from one simple platform.
                         </p>
                     </div>
-                </div>
 
-                <div className="relative z-10 max-w-xl">
-
-                    <span className="text-xs font-bold tracking-[3px] text-[#73D6B2]">
-                        YOUR CLINIC. YOUR FUTURE.
-                    </span>
-
-                    <h1 className="text-5xl xl:text-6xl font-bold leading-tight mt-6">
-                        Manage your clinic.
-                        <span className="block text-[#73D6B2]">
-                            Grow your business.
-                        </span>
-                    </h1>
-
-                    <p className="text-white/65 text-lg leading-relaxed mt-6 max-w-lg">
-                        Everything you need to manage your dental
-                        practice in one powerful platform.
+                    <p className="text-sm text-white/50">
+                        © 2026 Dental Platform
                     </p>
-
-                    <div className="mt-12 space-y-8">
-
-                        {[
-                            {
-                                icon: "📅",
-                                title: "Online Bookings",
-                                description: "Let patients book appointments anytime.",
-                            },
-                            {
-                                icon: "✨",
-                                title: "AI Receptionist",
-                                description: "Automate communication with your patients.",
-                            },
-                            {
-                                icon: "📈",
-                                title: "Grow Your Practice",
-                                description: "More patients. More appointments.",
-                            },
-                        ].map((item) => (
-                            <div key={item.title} className="flex items-center gap-5">
-                                <div className="w-12 h-12 shrink-0 rounded-xl bg-white/10 flex items-center justify-center text-xl">
-                                    {item.icon}
-                                </div>
-
-                                <div>
-                                    <h3 className="font-semibold text-lg">
-                                        {item.title}
-                                    </h3>
-                                    <p className="text-sm text-white/55 mt-1">
-                                        {item.description}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
-
-                    </div>
                 </div>
 
-                <div className="relative z-10 flex justify-between text-xs text-white/40">
-                    <span>© 2026 CLINIC1</span>
-                    <span>Built for modern dental clinics</span>
-                </div>
+                {/* Right Side */}
+                <div className="p-8 sm:p-12">
 
-            </section>
-
-            {/* RIGHT SIDE */}
-
-            <section className="flex-1 flex items-center justify-center px-5 py-10 sm:px-10 lg:px-12 bg-[#F8FAF9]">
-
-                <div className="w-full max-w-md">
-
-                    <div className="lg:hidden flex items-center justify-center gap-3 mb-10">
-                        <div className="w-11 h-11 rounded-xl bg-[#123D35] text-white flex items-center justify-center text-2xl">
-                            ✚
-                        </div>
-
-                        <h2 className="text-2xl font-bold text-[#123D35]">
-                            CLINIC<span className="text-[#35A982]">1</span>
+                    {/* Mobile Logo */}
+                    <Link to="/" className="md:hidden inline-block mb-10">
+                        <h2 className="text-xl font-bold tracking-wide text-[#123D35]">
+                            DENTAL<span className="text-[#91AEBB]"> PLATFORM</span>
                         </h2>
-                    </div>
+                    </Link>
 
-                    <div className="bg-white rounded-3xl p-7 sm:p-10 shadow-[0_15px_60px_rgba(0,0,0,0.05)] border border-gray-100">
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-[#123D35]">
+                            Create Your Clinic
+                        </h1>
 
-                        <div className="w-14 h-14 rounded-2xl bg-[#EDF2F5] text-[#789BAA] flex items-center justify-center text-2xl mb-7">
-                            ✚
-                        </div>
-
-                        <h2 className="text-3xl font-bold text-gray-900">
-                            Register your clinic
-                        </h2>
-
-                        <p className="text-gray-500 mt-2 mb-8">
-                            Create your account and get started
+                        <p className="text-gray-500 mt-2">
+                            Register your clinic and get started.
                         </p>
-
-                        <form onSubmit={handleSubmit} className="space-y-5">
-
-                            {fields.map((field) => (
-                                <div key={field.name}>
-                                    <label
-                                        htmlFor={field.name}
-                                        className="block text-sm font-semibold text-gray-700 mb-2"
-                                    >
-                                        {field.label}
-                                    </label>
-
-                                    <input
-                                        id={field.name}
-                                        type={field.type}
-                                        name={field.name}
-                                        placeholder={field.placeholder}
-                                        value={formData[field.name]}
-                                        onChange={handleChange}
-                                        required={field.required}
-                                        className="w-full h-12 px-4 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 outline-none transition-all focus:border-[#35A982] focus:ring-4 focus:ring-[#35A982]/10 focus:bg-white"
-                                    />
-                                </div>
-                            ))}
-
-                            {error && (
-                                <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-600">
-                                    {error}
-                                </div>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className="w-full h-13 rounded-xl bg-[#91AEBB] hover:bg-[#789BAA] text-white font-semibold transition-all duration-200 shadow-lg shadow-[#176B50]/15 disabled:opacity-60 disabled:cursor-not-allowed"
-                            >
-                                {loading
-                                    ? "Creating your clinic..."
-                                    : "✦  Create Clinic"}
-                            </button>
-
-                        </form>
-
-                        <div className="mt-7 text-center text-sm text-gray-500">
-                            Already have an account?{" "}
-                            <Link
-                                to="/login"
-                                className="font-semibold text-[#789BAA] hover:text-[#526D82]"
-                            >
-                                Login
-                            </Link>
-                        </div>
-
-                        <div className="mt-7 pt-6 border-t border-gray-100 flex items-center justify-center gap-2 text-xs text-gray-400">
-                            <span>🔒</span>
-                            Your information is securely protected
-                        </div>
-
                     </div>
 
-                    <p className="text-center text-xs text-gray-400 mt-6">
-                        © 2026 CLINIC1 · Dental Care Platform
+                    {error && (
+                        <div className="mb-5 p-3 rounded-xl bg-red-50 text-red-600 text-sm">
+                            {error}
+                        </div>
+                    )}
+
+                    <form onSubmit={handleSubmit} className="space-y-5">
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Clinic Name
+                            </label>
+
+                            <input
+                                type="text"
+                                name="clinic_name"
+                                value={formData.clinic_name}
+                                onChange={handleChange}
+                                required
+                                placeholder="e.g. Dental Clinic"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Username
+                            </label>
+
+                            <input
+                                type="text"
+                                name="username"
+                                value={formData.username}
+                                onChange={handleChange}
+                                required
+                                placeholder="Enter username"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Email Address
+                            </label>
+
+                            <input
+                                type="email"
+                                name="email"
+                                value={formData.email}
+                                onChange={handleChange}
+                                required
+                                placeholder="example@email.com"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Password
+                            </label>
+
+                            <input
+                                type="password"
+                                name="password"
+                                value={formData.password}
+                                onChange={handleChange}
+                                required
+                                placeholder="Enter password"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                            />
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full py-3 rounded-xl bg-[#123D35] text-white font-semibold hover:bg-[#1B5147] transition disabled:opacity-50"
+                        >
+                            {loading ? "Creating Account..." : "Create Clinic"}
+                        </button>
+
+                    </form>
+
+                    <p className="text-center text-sm text-gray-500 mt-8">
+                        Already have an account?{" "}
+                        <Link
+                            to="/login"
+                            className="font-semibold text-[#123D35] hover:underline"
+                        >
+                            Sign In
+                        </Link>
                     </p>
 
                 </div>
-
-            </section>
-
+            </div>
         </div>
     );
 }
