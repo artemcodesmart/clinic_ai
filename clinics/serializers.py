@@ -1,19 +1,47 @@
 from rest_framework import serializers
+import uuid
 
 from clinics.models import Clinic,ClinicBranding,ClinicAsset
 from clinics.models import ClinicPage
 import copy
 
-
-
 class ClinicPublicSerializer(serializers.ModelSerializer):
+    branding = serializers.SerializerMethodField()
+    pages = serializers.SerializerMethodField()
+
     class Meta:
         model = Clinic
         fields = [
             "name",
             "slug",
+            "phone",
+            "email",
+            "address",
+            "branding",
+            "pages",
         ]
 
+    def get_branding(self, obj):
+        try:
+            branding = obj.branding
+        except ClinicBranding.DoesNotExist:
+            return None
+
+        return ClinicBrandingSerializer(
+            branding,
+            context=self.context,
+        ).data
+
+    def get_pages(self, obj):
+        pages = obj.pages.filter(
+            is_published=True
+        ).order_by("created_at")
+
+        return ClinicPagePublicSerializer(
+            pages,
+            many=True,
+            context=self.context,
+        ).data
 
 class ClinicBrandingSerializer(serializers.ModelSerializer):
     class Meta:
@@ -166,3 +194,93 @@ class ClinicAssetSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
+
+
+
+class ClinicSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Clinic
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "phone",
+            "email",
+            "address",
+            "is_active",
+        ]
+        read_only_fields = ["id", "slug", "is_active"]
+
+
+class ClinicPagePublicSerializer(serializers.ModelSerializer):
+    sections = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ClinicPage
+        fields = [
+            "slug",
+            "title",
+            "sections",
+        ]
+
+    def get_sections(self, obj):
+        sections = obj.published_sections or []
+
+        request = self.context.get("request")
+
+        image_ids = []
+
+        for section in sections:
+            image = section.get("image")
+
+            if isinstance(image, dict):
+                image = image.get("id")
+
+            if image:
+                try:
+                    image_ids.append(uuid.UUID(str(image)))
+                except (ValueError, TypeError):
+                    continue
+
+        assets = ClinicAsset.objects.filter(
+            clinic=obj.clinic,
+            id__in=image_ids,
+        )
+
+        assets_by_id = {
+            str(asset.id): asset
+            for asset in assets
+        }
+
+        result = []
+
+        for section in sections:
+            section = dict(section)
+            image = section.get("image")
+
+            if isinstance(image, dict):
+                image_id = image.get("id")
+            else:
+                image_id = image
+
+            if image_id:
+                try:
+                    asset = assets_by_id.get(str(uuid.UUID(str(image_id))))
+                except (ValueError, TypeError):
+                    asset = None
+
+                if asset and asset.file:
+                    image_url = asset.file.url
+
+                    if request:
+                        image_url = request.build_absolute_uri(image_url)
+
+                    section["image"] = {
+                        "id": str(asset.id),
+                        "url": image_url,
+                        "alt_text": asset.alt_text,
+                    }
+
+            result.append(section)
+
+        return result

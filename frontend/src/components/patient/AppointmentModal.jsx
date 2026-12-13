@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 
@@ -25,6 +26,7 @@ function AppointmentModal({ onClose, onBooked }) {
 
                 const response = await api.get("/appointments/doctors/");
                 const data = response.data;
+
                 const doctorsData = Array.isArray(data)
                     ? data
                     : data.results ?? data.doctors ?? [];
@@ -58,7 +60,10 @@ function AppointmentModal({ onClose, onBooked }) {
         };
 
         window.addEventListener("keydown", handleEscape);
-        return () => window.removeEventListener("keydown", handleEscape);
+
+        return () => {
+            window.removeEventListener("keydown", handleEscape);
+        };
     }, [onClose, submitting]);
 
     useEffect(() => {
@@ -87,6 +92,7 @@ function AppointmentModal({ onClose, onBooked }) {
                 );
 
                 const data = response.data;
+
                 const slotsData = Array.isArray(data)
                     ? data
                     : data.results ?? data.slots ?? [];
@@ -170,7 +176,7 @@ function AppointmentModal({ onClose, onBooked }) {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:items-center sm:p-4"
             onMouseDown={(event) => {
                 if (
                     event.target === event.currentTarget &&
@@ -180,9 +186,9 @@ function AppointmentModal({ onClose, onBooked }) {
                 }
             }}
         >
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-6">
 
-                <div className="mb-6 flex items-center justify-between">
+                <div className="mb-5 flex shrink-0 items-center justify-between sm:mb-6">
                     <h2 className="text-xl font-semibold text-gray-900">
                         Book an Appointment
                     </h2>
@@ -227,7 +233,7 @@ function AppointmentModal({ onClose, onBooked }) {
                     </div>
                 ) : (
                     <>
-                        <div className="space-y-5">
+                        <div className="min-h-0 space-y-5">
 
                             <div>
                                 <label
@@ -352,7 +358,7 @@ function AppointmentModal({ onClose, onBooked }) {
                                 !selectedDate ||
                                 !selectedSlot
                             }
-                            className="mt-6 w-full rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="sticky bottom-0 mt-6 w-full shrink-0 rounded-xl bg-emerald-600 px-4 py-4 font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {submitting
                                 ? "Booking..."

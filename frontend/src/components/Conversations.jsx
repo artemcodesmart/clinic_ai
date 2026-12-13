@@ -30,7 +30,7 @@ function Conversations() {
         return (
             <div className="conversations-loading">
                 <div className="loading-spinner" />
-                <p>Загружаем ваши диалоги...</p>
+                <p>Loading your conversations...</p>
             </div>
         );
     }
@@ -44,34 +44,37 @@ function Conversations() {
                         <span className="conversations-eyebrow">
                             PATIENT PORTAL
                         </span>
-                        <h1>Мои диалоги</h1>
+
+                        <h1>My Conversations</h1>
+
                         <p>
-                            Общайтесь с клиникой и получайте ответы
-                            на свои вопросы.
+                            Chat with the clinic and get answers
+                            to your questions.
                         </p>
                     </div>
 
                     <button
-    className="chat-back-button"
-    onClick={() =>
-        navigate(
-            role === "admin"
-                ? "/dashboard"
-                : "/patient"
-        )
-    }
-    aria-label="Вернуться в кабинет"
->
-    ←
-</button>
+                        className="chat-back-button"
+                        onClick={() =>
+                            navigate(
+                                role === "admin"
+                                    ? "/dashboard"
+                                    : "/patient"
+                            )
+                        }
+                        aria-label="Back to dashboard"
+                    >
+                        ←
+                    </button>
                 </header>
 
                 <section className="conversations-content">
 
                     <div className="conversations-section-header">
-                        <h2>История обращений</h2>
+                        <h2>Conversation History</h2>
+
                         <span className="conversations-count">
-                            {conversations.length} диалогов
+                            {conversations.length} conversations
                         </span>
                     </div>
 
@@ -81,19 +84,20 @@ function Conversations() {
                                 <span>✉</span>
                             </div>
 
-                            <h2>Пока нет диалогов</h2>
+                            <h2>No Conversations Yet</h2>
 
                             <p>
-                                Здесь появится история вашего общения
-                                с клиникой. Начните первый диалог,
-                                чтобы задать вопрос или записаться на приём.
+                                Your conversation history with the clinic
+                                will appear here. Start your first
+                                conversation to ask a question or
+                                book an appointment.
                             </p>
 
                             <button
                                 className="start-chat-button"
                                 onClick={() => navigate("/chat/new")}
                             >
-                                Начать общение
+                                Start a Conversation
                             </button>
                         </div>
                     ) : (
@@ -113,12 +117,12 @@ function Conversations() {
                                     <div className="conversation-info">
                                         <h3>
                                             {conversation.lead_name ||
-                                                "Диалог с клиникой"}
+                                                "Conversation with the clinic"}
                                         </h3>
 
                                         <p>
                                             {conversation.lead_phone ||
-                                                "Контактный номер не указан"}
+                                                "Contact number not provided"}
                                         </p>
                                     </div>
 

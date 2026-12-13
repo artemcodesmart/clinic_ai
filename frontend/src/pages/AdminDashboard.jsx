@@ -83,7 +83,7 @@ function AdminDashboard() {
             <header className="dashboard-page-header">
                 <div>
                     <h1>Dashboard</h1>
-                    <p>Welcome to CLINIC1 management panel</p>
+                    <p>Welcome to management panel</p>
                 </div>
             </header>
 

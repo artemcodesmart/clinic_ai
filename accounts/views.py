@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny,IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import RegisterSerializer,PatientRegisterSerializer
+from .serializers import RegisterSerializer,PatientRegisterSerializer,MeSerializer
 
 
 class RegisterAPIView(APIView):
@@ -49,13 +49,7 @@ class PatientRegisterAPIView(APIView):
 # Create your views here.
 class MeAPIView(APIView):
     permission_classes = [IsAuthenticated]
-    def get(self,request):
-        clinic = getattr(request.user,"clinic",None)
-        return Response({
-            "id": request.user.id,
-            "username": request.user.username,
-            "email": request.user.email,
-            "clinic": clinic.name if clinic else None,
-            "role": "admin" if clinic else "patient",
 
-        })
+    def get(self, request):
+        serializer = MeSerializer(request.user)
+        return Response(serializer.data)

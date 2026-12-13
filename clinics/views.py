@@ -4,11 +4,13 @@ from django.db.models import Count
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 from rest_framework.views import APIView
+from rest_framework.generics import ListAPIView
 from rest_framework.generics import RetrieveUpdateAPIView,ListCreateAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
-from clinics.serializers import ClinicPublicSerializer,ClinicBrandingSerializer,ClinicPageSerializer,ClinicAssetSerializer
+from clinics.serializers import ClinicPublicSerializer,ClinicBrandingSerializer,ClinicPageSerializer,ClinicAssetSerializer,ClinicSettingsSerializer
+from appointments.serializers import DoctorSerializer
 from rest_framework.generics import RetrieveAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -83,7 +85,12 @@ class RecentAppointmentsAPIView(APIView):
         )
 
         return Response(serializer.data)
+class ClinicListAPIView(ListAPIView):
+    serializer_class = ClinicPublicSerializer
+    permission_classes = [AllowAny]
 
+    def get_queryset(self):
+        return Clinic.objects.filter(is_active=True).order_by("name")
 
 
 class ClinicPublicAPIView(RetrieveAPIView):
@@ -157,3 +164,31 @@ class ClinicAssetListCreateAPIView(ListCreateAPIView):
         serializer.save(
             clinic=self.request.user.clinic
         )
+
+
+class ClinicSettingsAPIView(RetrieveUpdateAPIView):
+    serializer_class = ClinicSettingsSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        clinic = getattr(self.request.user, "clinic", None)
+
+        if clinic is None:
+            raise PermissionDenied(
+                "You do not have permission to access clinic settings."
+            )
+
+        return clinic
+
+
+class ClinicPublicDoctorsAPIView(ListAPIView):
+    serializer_class = DoctorSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        return Doctor.objects.filter(
+            clinic__slug=self.kwargs["slug"],
+            clinic__is_active=True,
+            is_active=True,
+        ).order_by("name")

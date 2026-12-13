@@ -2,29 +2,37 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./Header.css";
 
-function Header() {
+function Header({ clinic, slug }) {
     const navigate = useNavigate();
     const location = useLocation();
 
+    const isClinicPage = Boolean(slug);
+
     const goToSection = (section) => {
-        if (location.pathname !== "/") {
-            navigate("/", { state: { scrollTo: section } });
-        } else {
-            document.getElementById(section)?.scrollIntoView({
-                behavior: "smooth"
-            });
+        const targetPath = isClinicPage ? `/clinic/${slug}` : "/";
+
+        if (location.pathname !== targetPath) {
+            navigate(targetPath, { state: { scrollTo: section } });
+            return;
         }
+
+        document.getElementById(section)?.scrollIntoView({
+            behavior: "smooth"
+        });
     };
+
+    const clinicName = clinic?.name || "Dental Clinic";
 
     return (
         <header className="site-header">
             <div className="header-container">
 
-                <Link to="/" className="clinic-logo">
+                <Link
+                    to={isClinicPage ? `/clinic/${slug}` : "/"}
+                    className="clinic-logo"
+                >
                     <span className="logo-icon">✦</span>
-                    <span>
-                        CLINIC<span className="logo-accent">1</span>
-                    </span>
+                    <span>{clinicName}</span>
                 </Link>
 
                 <nav className="header-nav">
@@ -47,11 +55,8 @@ function Header() {
                         e.preventDefault();
                         goToSection("about");
                     }}>About Us</a>
-
-                    <Link to="/contacts">Contact</Link>
+                    <Link to={`/clinic/${slug}/contacts`}>Contact</Link>
                 </nav>
-
-
 
             </div>
         </header>

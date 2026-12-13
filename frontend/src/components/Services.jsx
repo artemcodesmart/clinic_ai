@@ -1,4 +1,5 @@
 
+import { Link } from "react-router-dom";
 import "./Services.css";
 
 const services = [
@@ -25,7 +26,7 @@ const services = [
     },
 ];
 
-function Services() {
+function Services({ slug }) {
     return (
         <section className="services-section" id="services">
             <div className="services-container">
@@ -50,7 +51,9 @@ function Services() {
                             <h3>{service.title}</h3>
                             <p>{service.description}</p>
 
-                            <a href="/register/clinic1">Book a visit <span>→</span></a>
+                            <Link to={`/register/${slug}`}>
+                                Book a visit <span>→</span>
+                            </Link>
                         </article>
                     ))}
                 </div>

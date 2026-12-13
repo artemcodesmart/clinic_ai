@@ -1,32 +1,43 @@
 
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../services/api";
 import "./Doctors.css";
 
-const doctors = [
-    {
-        name: "Dr. Ahmet",
-        specialty: "Dentist",
-        experience: "10+ years experience",
-        initials: "DA",
-    },
-    {
-        name: "Dr. Mehmet",
-        specialty: "Dental Surgeon",
-        experience: "8+ years experience",
-        initials: "DM",
-    },
-    {
-        name: "Dr. Hatice",
-        specialty: "Cosmetic Dentist",
-        experience: "7+ years experience",
-        initials: "HD",
-    },
-];
+function Doctors({ slug }) {
+    const [doctors, setDoctors] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-function Doctors() {
+    useEffect(() => {
+        const fetchDoctors = async () => {
+            try {
+                setLoading(true);
+                const response = await api.get(
+                    `/clinics/${slug}/doctors/`
+                );
+
+                setDoctors(response.data.results ?? response.data);
+                setError("");
+            } catch (err) {
+                console.error("Doctors loading error:", err);
+                setError("Unable to load doctors.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (slug) {
+            fetchDoctors();
+        }
+    }, [slug]);
+
+    if (loading) return <p>Loading doctors...</p>;
+    if (error) return <p>{error}</p>;
+
     return (
         <section className="doctors-section" id="doctors">
             <div className="doctors-container">
-
                 <div className="doctors-heading">
                     <span>MEET OUR TEAM</span>
                     <h2>Our Experienced Doctors</h2>
@@ -37,27 +48,27 @@ function Doctors() {
                 </div>
 
                 <div className="doctors-grid">
-                    {doctors.map((doctor, index) => (
-                        <article className="doctor-card" key={index}>
+                    {doctors.map((doctor) => (
+                        <article className="doctor-card" key={doctor.id}>
                             <div className="doctor-avatar">
-                                {doctor.initials}
+                                {doctor.name
+                                    .split(" ")
+                                    .map((part) => part[0])
+                                    .join("")
+                                    .slice(0, 2)}
                             </div>
 
                             <h3>{doctor.name}</h3>
                             <p className="doctor-specialty">
                                 {doctor.specialty}
                             </p>
-                            <span className="doctor-experience">
-                                {doctor.experience}
-                            </span>
 
-                            <a href="/register/clinic1">
+                            <Link to={`/register/${slug}`}>
                                 Book an appointment →
-                            </a>
+                            </Link>
                         </article>
                     ))}
                 </div>
-
             </div>
         </section>
     );

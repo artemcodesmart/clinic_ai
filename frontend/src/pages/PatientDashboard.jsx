@@ -24,6 +24,7 @@ function PatientDashboard() {
     const [error, setError] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
     const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
+    const [clinic, setClinic] = useState(null);
 
     const navigate = useNavigate();
 
@@ -51,6 +52,19 @@ function PatientDashboard() {
             setLoading(false);
         }
     }, []);
+
+    useEffect(() => {
+    const loadClinic = async () => {
+        try {
+            const response = await api.get("/auth/me/");
+            setClinic(response.data.clinic);
+        } catch (error) {
+            console.error("CLINIC LOAD ERROR:", error);
+        }
+    };
+
+    loadClinic();
+}, []);
 
     useEffect(() => {
         loadDashboard();
@@ -142,6 +156,34 @@ function PatientDashboard() {
             {/* MAIN CONTENT */}
 
             <main className="min-w-0 flex-1 pb-24 lg:pb-8">
+
+    {clinic && (
+        <div className="mx-auto max-w-6xl px-5 pt-3 sm:px-8 lg:px-10">
+            <div className="flex items-center gap-3 rounded-xl border border-[#E5ECEF] bg-white px-4 py-2.5">
+
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF0F3] text-[#718F9D]">
+                    ✦
+                </div>
+
+                <div className="min-w-0">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-[#91AEBB]">
+                        Your Clinic
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-x-2">
+                        <h2 className="truncate text-sm font-semibold text-[#344B56]">
+                            {clinic.name}
+                        </h2>
+
+                        <span className="text-xs text-gray-400">
+                            / {clinic.slug}
+                        </span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    )}
                 <PatientHeader
                     title={pageTitles[activeTab]}
                     patientName={patient.name}

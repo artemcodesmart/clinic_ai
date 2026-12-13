@@ -8,15 +8,23 @@ from rest_framework.views import APIView
 from appointments.services import get_clinic_doctors
 from datetime import date
 
-from appointments.models import Appointment,Doctor
+from appointments.models import Appointment,Doctor,DoctorWorkingHours
 from appointments.serializers import AppointmentSerializer,AppointmentStatusSerializer,DoctorSerializer,AppointmentEditSerializer
 from leads.serializers import LeadSerializer
-from appointments.serializers import PatientBookingSerializer
+from appointments.serializers import PatientBookingSerializer,DoctorWorkingHoursSerializer
 from appointments.services import book_appointment
 from leads.models import Lead
 from appointments.selectors import PatientSelector
 from django.shortcuts import get_object_or_404
 from appointments.services import get_available_slots
+
+
+from appointments.models import DoctorWorkingHours
+from appointments.serializers import DoctorWorkingHoursSerializer
+from appointments.selectors import get_doctor_working_hours
+from appointments.services import save_doctor_working_hours
+from django.db import transaction
+from rest_framework import status
 class AppointmentListCreateAPIView(ListCreateAPIView):
     serializer_class = AppointmentSerializer
     permission_classes = [IsAuthenticated]
@@ -86,7 +94,6 @@ class AppointmentStatusUpdateAPIView(UpdateAPIView):
         return super().get_serializer(*args, **kwargs)
 
 
-
 class DoctorListAPIView(ListAPIView):
     queryset = Doctor.objects.none()
     serializer_class = DoctorSerializer
@@ -98,8 +105,6 @@ class DoctorListAPIView(ListAPIView):
         if not clinic:
             lead = getattr(request.user, "lead", None)
             clinic = getattr(lead, "clinic", None)
-
-
 
         doctors = get_clinic_doctors(clinic)
 
@@ -113,6 +118,20 @@ class DoctorListAPIView(ListAPIView):
 
         return Response(serializer.data)
 
+    def post(self, request, *args, **kwargs):
+        clinic = getattr(request.user, "clinic", None)
+
+        if not clinic:
+            return Response(
+                {"detail": "Only clinic administrators can add doctors."},
+                status=403,
+            )
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(clinic=clinic)
+
+        return Response(serializer.data, status=201)
 
 class AppointmentEditAPIView(UpdateAPIView):
     serializer_class = AppointmentEditSerializer
@@ -235,3 +254,75 @@ class PatientBookAppointmentAPIView(APIView):
             return Response(result, status=400)
 
         return Response(result, status=201)
+
+
+
+
+class DoctorWorkingHoursAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_doctor(self, request, doctor_id):
+        clinic = getattr(request.user, "clinic", None)
+
+        if not clinic:
+            return None
+
+        return get_object_or_404(
+            Doctor,
+            id=doctor_id,
+            clinic=clinic,
+        )
+
+    def get(self, request, doctor_id):
+        doctor = self.get_doctor(request, doctor_id)
+
+        if not doctor:
+            return Response(
+                {"detail": "Only clinic administrators can view this schedule."},
+                status=403,
+            )
+
+        schedule = get_doctor_working_hours(doctor)
+
+        result = []
+
+        for item in schedule:
+            if isinstance(item, dict):
+                result.append(item)
+            else:
+                result.append(
+                    DoctorWorkingHoursSerializer(item).data
+                )
+
+        return Response(result)
+
+    def put(self, request, doctor_id):
+        doctor = self.get_doctor(request, doctor_id)
+
+        if not doctor:
+            return Response(
+                {"detail": "Only clinic administrators can edit this schedule."},
+                status=403,
+            )
+
+        serializer = DoctorWorkingHoursSerializer(
+            data=request.data,
+            many=True,
+        )
+        serializer.is_valid(raise_exception=True)
+
+        days = serializer.validated_data
+        weekdays = [day["weekday"] for day in days]
+
+        if len(days) != 7 or set(weekdays) != set(range(7)):
+            return Response(
+                {"detail": "Передайте расписание для всех семи дней недели."},
+                status=400,
+            )
+
+        save_doctor_working_hours(doctor, days)
+
+        return Response(
+            {"detail": "Расписание сохранено."},
+            status=status.HTTP_200_OK,
+        )

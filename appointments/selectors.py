@@ -1,4 +1,5 @@
 from django.utils import timezone
+from appointments.models import DoctorWorkingHours
 
 
 class PatientSelector:
@@ -28,3 +29,33 @@ class PatientSelector:
         return PatientSelector.get_appointments(lead).filter(
             status="cancelled",
         ).order_by("-scheduled_at")
+
+
+
+
+
+from appointments.models import DoctorWorkingHours
+
+
+def get_doctor_working_hours(doctor):
+    existing = {
+        item.weekday: item
+        for item in doctor.working_hours.all()
+    }
+
+    result = []
+
+    for weekday in range(7):
+        item = existing.get(weekday)
+
+        if item:
+            result.append(item)
+        else:
+            result.append({
+                "weekday": weekday,
+                "start_time": None,
+                "end_time": None,
+                "is_day_off": True,
+            })
+
+    return result

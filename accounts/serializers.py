@@ -12,14 +12,33 @@ class RegisterSerializer(serializers.Serializer):
     def create(self, validated_data):
         return AccountService.register(**validated_data)
 
-
-
 class MeSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     username = serializers.CharField()
-    email = serializers.EmailField()
-    clinic = serializers.CharField()
+    email = serializers.CharField()
+    role = serializers.SerializerMethodField()
+    clinic = serializers.SerializerMethodField()
 
+    def get_role(self, obj):
+        if getattr(obj, "clinic", None):
+            return "admin"
+
+        return "patient"
+
+    def get_clinic(self, obj):
+        clinic = getattr(obj, "clinic", None)
+
+        if not clinic:
+            lead = getattr(obj, "lead", None)
+            clinic = lead.clinic if lead else None
+
+        if not clinic:
+            return None
+
+        return {
+            "name": clinic.name,
+            "slug": clinic.slug,
+        }
 class PatientRegisterSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
     email = serializers.EmailField(required=False, allow_blank=True)

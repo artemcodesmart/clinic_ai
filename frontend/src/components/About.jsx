@@ -1,4 +1,5 @@
 
+import { Link } from "react-router-dom";
 import "./About.css";
 
 const advantages = [
@@ -19,7 +20,9 @@ const advantages = [
     },
 ];
 
-function About() {
+function About({ slug, clinic }) {
+    const clinicName = clinic?.name || "Our Clinic";
+
     return (
         <section className="about-section" id="about">
             <div className="about-container">
@@ -33,7 +36,7 @@ function About() {
                     </h2>
 
                     <p>
-                        At CLINIC1 DENTAL CARE, we believe that a healthy
+                        At {clinicName}, we believe that a healthy
                         smile starts with attentive care, clear communication
                         and a comfortable experience.
                     </p>
@@ -44,9 +47,12 @@ function About() {
                         make confident decisions about your dental health.
                     </p>
 
-                    <a href="/register/clinic1" className="about-button">
+                    <Link
+                        to={`/register/${slug}`}
+                        className="about-button"
+                    >
                         Book Your Visit →
-                    </a>
+                    </Link>
                 </div>
 
                 <div className="about-advantages">

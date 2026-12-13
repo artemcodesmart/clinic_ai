@@ -94,3 +94,48 @@ class PatientBookingSerializer(serializers.Serializer):
         default=40,
     )
     idempotency_key = serializers.UUIDField()
+
+
+
+
+from appointments.models import DoctorWorkingHours
+
+
+class DoctorWorkingHoursSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DoctorWorkingHours
+        fields = ["weekday", "start_time", "end_time", "is_day_off"]
+
+    def validate(self, attrs):
+        is_day_off = attrs.get(
+            "is_day_off",
+            getattr(self.instance, "is_day_off", False),
+        )
+        start_time = attrs.get(
+            "start_time",
+            getattr(self.instance, "start_time", None),
+        )
+        end_time = attrs.get(
+            "end_time",
+            getattr(self.instance, "end_time", None),
+        )
+
+        if not is_day_off:
+            if not start_time or not end_time:
+                raise serializers.ValidationError(
+                    "Укажите время начала и окончания рабочего дня."
+                )
+
+            if start_time >= end_time:
+                raise serializers.ValidationError(
+                    "Время окончания должно быть позже времени начала."
+                )
+
+        return attrs
+
+    def validate_weekday(self, value):
+        if value not in range(7):
+            raise serializers.ValidationError(
+                "День недели должен быть от 0 до 6."
+            )
+        return value

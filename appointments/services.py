@@ -7,7 +7,8 @@ from django.db import transaction,IntegrityError
 from .models import Appointment, Doctor, DoctorWorkingHours
 from django.core.cache import cache
 
-
+from django.db import transaction
+from appointments.models import DoctorWorkingHours
 
 
 def get_clinic_doctors(clinic):
@@ -581,3 +582,19 @@ def reschedule_appointment(
             f"в {selected_time:%H:%M}."
         ),
     }
+
+
+@transaction.atomic
+def save_doctor_working_hours(doctor, days):
+    for day in days:
+        is_day_off = day["is_day_off"]
+
+        DoctorWorkingHours.objects.update_or_create(
+            doctor=doctor,
+            weekday=day["weekday"],
+            defaults={
+                "start_time": None if is_day_off else day["start_time"],
+                "end_time": None if is_day_off else day["end_time"],
+                "is_day_off": is_day_off,
+            },
+        )

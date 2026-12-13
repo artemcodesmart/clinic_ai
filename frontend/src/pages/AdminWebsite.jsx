@@ -1,54 +1,80 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
-import "./AdminWebsite.css";
+
 import WebsitePreview from "../components/dashboard/WebsitePreview";
-const createSection = () => ({
-    type: "hero",
-    title: "New section",
-    subtitle: "",
-    description: "",
-    variant: "default",
-    button_text: "",
-    image: "",
-    services: [],
-    services_columns: 3,
-    services_card_style: "default",
-    services_image_height: "medium",
-    services_spacing: "medium",
-    services_text_align: "left",
-});
-function getImageId(image) {
-    if (!image) return "";
-    if (typeof image === "object") return image.id || "";
-    return image;
-}
+import WebsiteHeader from "../components/dashboard/website/WebsiteHeader";
+import PagesSidebar from "../components/dashboard/website/PagesSidebar";
+import BrandingEditor from "../components/dashboard/website/BrandingEditor";
+import PageEditor from "../components/dashboard/website/PageEditor";
 
-function getImageUrl(image, assets) {
-    if (!image) return "";
 
-    if (typeof image === "object" && image.url) {
-        return image.url;
+const createSection = (type = "hero") => {
+    if (type === "services") {
+        return {
+            type: "services",
+            title: "Our Services",
+            subtitle: "Professional dental care",
+            description: "",
+            variant: "classic",
+            services_columns: 3,
+            services_card_style: "classic",
+            services_image_height: "small",
+            services_spacing: "medium",
+            services_text_align: "center",
+            services: [
+                {
+                    title: "",
+                    description: "",
+                    image: "",
+                },
+            ],
+        };
     }
 
-    const asset = assets.find(
-        (item) => String(item.id) === String(getImageId(image))
-    );
+    return {
+        type: "hero",
+        title: "Your Smile Matters",
+        subtitle: "Professional dental care",
+        description: "",
+        variant: "modern",
+        button_text: "Book Appointment",
+        image: "",
+    };
+};
 
-    return asset?.file || "";
+
+function getImageId(image) {
+    if (!image) return "";
+    if (typeof image === "string") return image;
+    return image.id || "";
 }
+
+
+function prepareSectionsForSave(sections) {
+    return sections.map((section) => ({
+        ...section,
+        image: getImageId(section.image),
+        services: Array.isArray(section.services)
+            ? section.services.map((service) => ({
+                ...service,
+                image: getImageId(service.image),
+            }))
+            : section.services,
+    }));
+}
+
 
 function AdminWebsite() {
     const [pages, setPages] = useState([]);
     const [assets, setAssets] = useState([]);
-    const [branding, setBranding] = useState(null);
-    const [brandingDraft, setBrandingDraft] = useState(null);
+    const [branding, setBranding] = useState({});
     const [selectedPageId, setSelectedPageId] = useState(null);
-    const [uploadingLogo, setUploadingLogo] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [publishing, setPublishing] = useState(false);
+    const [uploading, setUploading] = useState(false);
 
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
@@ -58,1187 +84,513 @@ function AdminWebsite() {
         [pages, selectedPageId]
     );
 
-    // Load pages and media assets
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                setLoading(true);
-                setError("");
 
-                const [pagesResponse, assetsResponse, brandingResponse] = await Promise.all([
+    // Загрузка данных сайта
+    const loadWebsite = useCallback(async () => {
+        setLoading(true);
+        setError("");
+
+        try {
+            const [pagesResponse, assetsResponse, brandingResponse] =
+                await Promise.all([
                     api.get("/dashboard/pages/"),
                     api.get("/dashboard/assets/"),
                     api.get("/dashboard/branding/"),
-
                 ]);
 
-                const pagesData = Array.isArray(pagesResponse.data)
-                    ? pagesResponse.data
-                    : pagesResponse.data.results || [];
+            const loadedPages =
+                pagesResponse.data.results ?? pagesResponse.data;
 
-                const assetsData = Array.isArray(assetsResponse.data)
-                    ? assetsResponse.data
-                    : assetsResponse.data.results || [];
+            const loadedAssets =
+                assetsResponse.data.results ?? assetsResponse.data;
 
-                setPages(pagesData);
-                setAssets(assetsData);
-                setBranding(brandingResponse.data);
-                setBrandingDraft(brandingResponse.data);
+            setPages(loadedPages);
+            setAssets(loadedAssets);
+            setBranding(brandingResponse.data);
 
-                if (pagesData.length > 0) {
-                    setSelectedPageId(pagesData[0].id);
+            setSelectedPageId((currentId) => {
+                if (
+                    currentId &&
+                    loadedPages.some((page) => page.id === currentId)
+                ) {
+                    return currentId;
                 }
-            } catch (err) {
-                console.error("Website Builder loading error:", err);
 
-                setError(
-                    err.response?.data?.detail ||
-                    "Could not load website data."
+                const homePage = loadedPages.find(
+                    (page) => page.slug === "home"
                 );
-            } finally {
-                setLoading(false);
-            }
-        };
 
-        fetchData();
+                return homePage?.id ?? loadedPages[0]?.id ?? null;
+            });
+
+        } catch (err) {
+            console.error("Website loading error:", err);
+            setError("Не удалось загрузить настройки сайта.");
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
-    // Update selected page fields
+
+    useEffect(() => {
+        loadWebsite();
+    }, [loadWebsite]);
+
+
+    // Обновление страницы
     const updatePage = (field, value) => {
-        setPages((currentPages) =>
-            currentPages.map((page) =>
+        setPages((current) =>
+            current.map((page) =>
                 page.id === selectedPageId
                     ? { ...page, [field]: value }
                     : page
             )
         );
-
-        setSuccess("");
     };
 
-    // Update a section field
+
+    const updateSections = (sections) => {
+        updatePage("sections", sections);
+    };
+
+
+    // Обновление секции
     const updateSection = (sectionIndex, field, value) => {
         if (!selectedPage) return;
 
-        const updatedSections = selectedPage.sections.map(
-            (section, index) =>
-                index === sectionIndex
-                    ? { ...section, [field]: value }
-                    : section
-        );
+        const updated = [...(selectedPage.sections || [])];
 
-        updatePage("sections", updatedSections);
+        updated[sectionIndex] = {
+            ...updated[sectionIndex],
+            [field]: value,
+        };
+
+        updateSections(updated);
     };
 
-    // Add a new section
-    const addSection = () => {
+
+    // Добавление секции
+    const addSection = (type) => {
         if (!selectedPage) return;
 
-        const sections = [
+        updateSections([
             ...(selectedPage.sections || []),
-            createSection(),
-        ];
-
-        updatePage("sections", sections);
+            createSection(type),
+        ]);
     };
 
-    // Delete a section
+
+    // Удаление секции
     const deleteSection = (sectionIndex) => {
         if (!selectedPage) return;
 
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this section?"
-        );
-
-        if (!confirmed) return;
-
-        const sections = selectedPage.sections.filter(
+        const updated = selectedPage.sections.filter(
             (_, index) => index !== sectionIndex
         );
 
-        updatePage("sections", sections);
+        updateSections(updated);
     };
 
 
-const addService = (sectionIndex) => {
-    if (!selectedPage) return;
+    // Обновление услуги
+    const updateService = (
+        sectionIndex,
+        serviceIndex,
+        field,
+        value
+    ) => {
+        if (!selectedPage) return;
 
-    const updatedSections = selectedPage.sections.map(
-        (section, index) =>
-            index === sectionIndex
-                ? {
-                    ...section,
-                    services: [
-                        ...(section.services || []),
-                        {
-                            title: "",
-                            description: "",
-                            image: "",
-                        },
-                    ],
-                }
-                : section
-    );
+        const updatedSections = [...selectedPage.sections];
+        const section = { ...updatedSections[sectionIndex] };
+        const services = [...(section.services || [])];
 
-    updatePage("sections", updatedSections);
-};
+        services[serviceIndex] = {
+            ...services[serviceIndex],
+            [field]: value,
+        };
 
-const updateService = (sectionIndex, serviceIndex, field, value) => {
-    if (!selectedPage) return;
+        section.services = services;
+        updatedSections[sectionIndex] = section;
 
-    const updatedSections = selectedPage.sections.map(
-        (section, index) =>
-            index === sectionIndex
-                ? {
-                    ...section,
-                    services: section.services.map(
-                        (service, sIndex) =>
-                            sIndex === serviceIndex
-                                ? { ...service, [field]: value }
-                                : service
-                    ),
-                }
-                : section
-    );
-
-    updatePage("sections", updatedSections);
-};
-
-const deleteService = (sectionIndex, serviceIndex) => {
-    if (!selectedPage) return;
-
-    const updatedSections = selectedPage.sections.map(
-        (section, index) =>
-            index === sectionIndex
-                ? {
-                    ...section,
-                    services: section.services.filter(
-                        (_, sIndex) => sIndex !== serviceIndex
-                    ),
-                }
-                : section
-    );
-
-    updatePage("sections", updatedSections);
-};
+        updateSections(updatedSections);
+    };
 
 
-    // Convert image objects returned by GET into UUIDs expected by PATCH
-    const prepareSectionsForSave = (sections) => {
-        return sections.map((section) => ({
-            ...section,
-            image: getImageId(section.image),
+    // Добавление услуги
+    const addService = (sectionIndex) => {
+        if (!selectedPage) return;
+
+        const updatedSections = [...selectedPage.sections];
+        const section = { ...updatedSections[sectionIndex] };
+
+        section.services = [
+            ...(section.services || []),
+            {
+                title: "",
+                description: "",
+                image: "",
+            },
+        ];
+
+        updatedSections[sectionIndex] = section;
+        updateSections(updatedSections);
+    };
+
+
+    // Удаление услуги
+    const deleteService = (sectionIndex, serviceIndex) => {
+        if (!selectedPage) return;
+
+        const updatedSections = [...selectedPage.sections];
+        const section = { ...updatedSections[sectionIndex] };
+
+        section.services = section.services.filter(
+            (_, index) => index !== serviceIndex
+        );
+
+        updatedSections[sectionIndex] = section;
+        updateSections(updatedSections);
+    };
+
+
+    // Обновление брендинга
+    const updateBranding = (field, value) => {
+        setBranding((current) => ({
+            ...current,
+            [field]: value,
         }));
     };
 
-    const handleBrandingColorChange = (colorName, value) => {
-    setBrandingDraft((previous) => ({
-        ...previous,
-        colors: {
-            ...previous.colors,
-            [colorName]: value,
-        },
-    }));
-};
+
+    const updateBrandingGroup = (group, field, value) => {
+        setBranding((current) => ({
+            ...current,
+            [group]: {
+                ...(current[group] || {}),
+                [field]: value,
+            },
+        }));
+    };
+
+
+
 const saveBranding = async () => {
-    try {
+    const { logo, ...brandingData } = branding;
+
+    const response = await api.patch(
+        "/dashboard/branding/",
+        brandingData
+    );
+
+    return response.data;
+};
+
+    // Сохранение страницы
+    const savePage = async () => {
+        if (!selectedPage) return false;
+
         setSaving(true);
         setError("");
         setSuccess("");
 
-        const response = await api.patch(
-            "/dashboard/branding/",
-            brandingDraft
-        );
-
-        setBranding(response.data);
-        setBrandingDraft(response.data);
-
-        setSuccess("Branding saved successfully.");
-    } catch (err) {
-        console.error("Branding save error:", err);
-
-        setError(
-            err.response?.data?.detail ||
-            "Could not save branding."
-        );
-    } finally {
-        setSaving(false);
-    }
-};
-const uploadLogo = async (event) => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    try {
-        setUploadingLogo(true);
-        setError("");
-        setSuccess("");
-
-        const formData = new FormData();
-        formData.append("logo", file);
-
-        const response = await api.patch(
-            "/dashboard/branding/",
-            formData
-        );
-
-        setBranding(response.data);
-        setBrandingDraft(response.data);
-
-        setSuccess("Logo uploaded successfully.");
-    } catch (err) {
-        console.error("Logo upload error:", err);
-
-        setError(
-            err.response?.data?.logo?.[0] ||
-            err.response?.data?.detail ||
-            "Could not upload logo."
-        );
-    } finally {
-        setUploadingLogo(false);
-        event.target.value = "";
-    }
-};
-    // Save page draft
-    const savePage = async () => {
-        if (!selectedPage) return false;
-
         try {
-            setSaving(true);
-            setError("");
-            setSuccess("");
-
-            const payload = {
-                title: selectedPage.title,
-                sections: prepareSectionsForSave(
-                    selectedPage.sections || []
-                ),
-            };
+            await saveBranding();
 
             const response = await api.patch(
                 `/dashboard/pages/${selectedPage.id}/`,
-                payload
+                {
+                    title: selectedPage.title,
+                    sections: prepareSectionsForSave(
+                        selectedPage.sections || []
+                    ),
+                }
             );
 
-            const updatedPage = response.data;
-
-            setPages((currentPages) =>
-                currentPages.map((page) =>
+            setPages((current) =>
+                current.map((page) =>
                     page.id === selectedPage.id
-                        ? { ...page, ...updatedPage }
+                        ? { ...page, ...response.data }
                         : page
                 )
             );
 
-            setSuccess("Changes saved successfully.");
+            setSuccess("Изменения сохранены.");
             return true;
+
         } catch (err) {
-            console.error("Save page error:", err);
+            console.error("Website save error:", err);
 
             setError(
                 err.response?.data?.detail ||
-                JSON.stringify(err.response?.data) ||
-                "Could not save changes."
+                "Не удалось сохранить изменения."
             );
 
             return false;
+
         } finally {
             setSaving(false);
         }
     };
 
-    // Save changes first, then publish the saved version
+
+    // Публикация страницы
     const publishPage = async () => {
         if (!selectedPage) return;
 
-        const saved = await savePage();
+        const confirmed = window.confirm(
+            "Опубликовать текущую версию этой страницы?"
+        );
 
-        if (!saved) return;
+        if (!confirmed) return;
+
+        setPublishing(true);
+        setError("");
+        setSuccess("");
 
         try {
-            setPublishing(true);
-            setError("");
-            setSuccess("");
+            await saveBranding();
 
-            await api.post(
+            await api.patch(
+                `/dashboard/pages/${selectedPage.id}/`,
+                {
+                    title: selectedPage.title,
+                    sections: prepareSectionsForSave(
+                        selectedPage.sections || []
+                    ),
+                }
+            );
+
+            const response = await api.post(
                 `/dashboard/pages/${selectedPage.id}/publish/`
             );
 
-            setPages((currentPages) =>
-                currentPages.map((page) =>
+            setPages((current) =>
+                current.map((page) =>
                     page.id === selectedPage.id
-                        ? { ...page, is_published: true }
+                        ? { ...page, ...response.data, is_published: true }
                         : page
                 )
             );
 
-            setSuccess("Website page published successfully.");
+            setSuccess("Страница опубликована.");
+
         } catch (err) {
-            console.error("Publish page error:", err);
+            console.error("Website publishing error:", err);
 
             setError(
                 err.response?.data?.detail ||
-                "Could not publish this page."
+                "Не удалось опубликовать страницу."
             );
+
         } finally {
             setPublishing(false);
         }
     };
 
+
+    // Загрузка изображения
+    const uploadAsset = async (file) => {
+        if (!file) return null;
+
+        const formData = new FormData();
+
+        formData.append("file", file);
+        formData.append("name", file.name);
+        formData.append("alt_text", file.name);
+
+        setUploading(true);
+        setError("");
+
+        try {
+            const response = await api.post(
+                "/dashboard/assets/",
+                formData
+            );
+
+            const newAsset = response.data;
+
+            setAssets((current) => [...current, newAsset]);
+
+            return newAsset;
+
+        } catch (err) {
+            console.error("Asset upload error:", err);
+            setError("Не удалось загрузить изображение.");
+            return null;
+
+        } finally {
+            setUploading(false);
+        }
+    };
+
+
+    // Загрузка логотипа
+    const uploadLogo = async (file) => {
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append("logo", file);
+
+        setUploading(true);
+        setError("");
+
+        try {
+            const response = await api.patch(
+                "/dashboard/branding/",
+                formData
+            );
+
+            setBranding(response.data);
+            setSuccess("Логотип обновлён.");
+
+        } catch (err) {
+            console.error("Logo upload error:", err);
+            setError("Не удалось загрузить логотип.");
+
+        } finally {
+            setUploading(false);
+        }
+    };
+
+
+    // Состояние загрузки
     if (loading) {
         return (
-            <div className="website-state">
-                <div className="website-spinner" />
-                <p>Loading website builder...</p>
-            </div>
-        );
-    }
-
-    if (error && pages.length === 0) {
-        return (
-            <div className="website-state website-error">
-                <h2>Something went wrong</h2>
-                <p>{error}</p>
-
-                <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                >
-                    Try again
-                </button>
-            </div>
-        );
-    }
-
-    return (
-        <div className="website-builder">
-
-            {/* Header */}
-
-            <header className="website-builder-header">
-                <div>
-                    <span className="website-eyebrow">
-                        CLINIC WEBSITE MANAGEMENT
-                    </span>
-
-                    <h1>Website Builder</h1>
-
-                    <p>
-                        Create and customize your clinic website.
+            <div className="flex min-h-[60vh] items-center justify-center bg-[#f6f8f7]">
+                <div className="text-center">
+                    <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-700" />
+                    <p className="text-sm font-medium text-gray-500">
+                        Загрузка редактора...
                     </p>
                 </div>
-
-                <div className="website-header-actions">
-                    <button
-                        type="button"
-                        className="website-save-button"
-                        onClick={savePage}
-                        disabled={!selectedPage || saving || publishing}
-                    >
-                        {saving ? "Saving..." : "Save changes"}
-                    </button>
-
-                    <button
-                        type="button"
-                        className="website-publish-button"
-                        onClick={publishPage}
-                        disabled={!selectedPage || saving || publishing}
-                    >
-                        {publishing ? "Publishing..." : "Publish"}
-                    </button>
-                </div>
-            </header>
-
-            {/* Notifications */}
-            {error && (
-                <div className="website-notification error">
-                    {error}
-                    <button
-                        type="button"
-                        onClick={() => setError("")}
-                    >
-                        ×
-                    </button>
-                </div>
-            )}
-
-            {success && (
-                <div className="website-notification success">
-                    {success}
-                    <button
-                        type="button"
-                        onClick={() => setSuccess("")}
-                    >
-                        ×
-                    </button>
-                </div>
-            )}
-
-            <div className="website-builder-content">
-
-                {/* Pages sidebar */}
-                <aside className="website-pages-panel">
-                    <div className="website-panel-heading">
-                        <div>
-                            <h2>Pages</h2>
-                            <p>Manage your website pages</p>
-                        </div>
-
-                        <span className="website-count">
-                            {pages.length}
-                        </span>
-                    </div>
-
-                    <div className="website-pages-list">
-                        {pages.map((page) => (
-                            <button
-                                type="button"
-                                key={page.id}
-                                className={
-                                    selectedPageId === page.id
-                                        ? "website-page-item active"
-                                        : "website-page-item"
-                                }
-                                onClick={() => {
-                                    setSelectedPageId(page.id);
-                                    setError("");
-                                    setSuccess("");
-                                }}
-                            >
-                                <span className="website-page-icon">
-                                    <span className="website-page-dot" />
-                                </span>
-
-                                <span className="website-page-info">
-                                    <strong>{page.title}</strong>
-                                    <small>/{page.slug}</small>
-                                </span>
-
-                                <span className="website-page-arrow">
-                                    ›
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-
-                    {pages.length === 0 && (
-                        <p className="website-empty-message">
-                            No pages created yet.
-                        </p>
-                    )}
-                </aside>
-
-                {/* Main editor */}
-                <main className="website-editor-panel">
-
-                <div className="branding-editor">
-    <h3>Clinic Branding</h3>
-    <p>Customize your clinic website colors.</p>
-
-    <div className="branding-color-field">
-        <label htmlFor="primary-color">Primary color</label>
-        <input
-            id="primary-color"
-            type="color"
-            value={brandingDraft?.colors?.primary || "#2563eb"}
-            onChange={(event) =>
-                handleBrandingColorChange("primary", event.target.value)
-            }
-        />
-    </div>
-    <button
-    type="button"
-    onClick={saveBranding}
-    disabled={saving || !brandingDraft}
->
-    {saving ? "Saving..." : "Save Branding"}
-</button>
-
-
-    <div className="branding-color-field">
-        <label htmlFor="secondary-color">Text color</label>
-        <input
-            id="secondary-color"
-            type="color"
-            value={brandingDraft?.colors?.secondary || "#111827"}
-            onChange={(event) =>
-                handleBrandingColorChange("secondary", event.target.value)
-            }
-        />
-    </div>
-
-    <div className="branding-color-field">
-        <label htmlFor="background-color">Background color</label>
-        <input
-            id="background-color"
-            type="color"
-            value={brandingDraft?.colors?.background || "#ffffff"}
-            onChange={(event) =>
-                handleBrandingColorChange("background", event.target.value)
-            }
-        />
-    </div>
-    <div className="branding-logo-field">
-    <h3>Clinic Logo</h3>
-
-    {brandingDraft?.logo && (
-        <img
-            src={
-                typeof brandingDraft.logo === "object"
-                    ? brandingDraft.logo.url
-                    : brandingDraft.logo
-            }
-            alt="Clinic logo"
-            className="branding-logo-preview"
-        />
-    )}
-
-    <label htmlFor="clinic-logo">
-        {uploadingLogo ? "Uploading..." : "Upload Logo"}
-    </label>
-
-    <input
-        id="clinic-logo"
-        type="file"
-        accept="image/*"
-        onChange={uploadLogo}
-        disabled={uploadingLogo}
-    />
-</div>
-    <div className="branding-typography">
-    <h3>Typography</h3>
-
-    <div className="branding-color-field">
-        <label htmlFor="font-family">Font Family</label>
-
-
-        <select
-            id="font-family"
-            value={
-                brandingDraft?.typography?.font_family || "Inter"
-            }
-            onChange={(event) =>
-                setBrandingDraft((previous) => ({
-                    ...previous,
-                    typography: {
-                        ...previous.typography,
-                        font_family: event.target.value,
-                    },
-                }))
-            }
-        >
-            <option value="Inter">Inter</option>
-            <option value="Roboto">Roboto</option>
-            <option value="Arial">Arial</option>
-            <option value="Georgia">Georgia</option>
-            <option value="Poppins">Poppins</option>
-        </select>
-        <div className="branding-color-field">
-    <label htmlFor="heading-size">Heading Size</label>
-
-    <select
-        id="heading-size"
-        value={
-            brandingDraft?.typography?.heading_size || "32px"
-        }
-        onChange={(event) =>
-            setBrandingDraft((previous) => ({
-                ...previous,
-                typography: {
-                    ...previous.typography,
-                    heading_size: event.target.value,
-                },
-            }))
-        }
-    >
-        <option value="28px">Small — 28px</option>
-        <option value="32px">Medium — 32px</option>
-        <option value="40px">Large — 40px</option>
-        <option value="48px">Extra Large — 48px</option>
-        <option value="56px">XX Large — 56px</option>
-    </select>
-</div>
-<div className="branding-global-styles">
-    <h3>Global Styles</h3>
-
-    <div className="branding-color-field">
-        <label htmlFor="border-radius">
-            Border Radius
-        </label>
-
-        <select
-            id="border-radius"
-            value={
-                brandingDraft?.global_styles?.border_radius || "12px"
-            }
-            onChange={(event) =>
-                setBrandingDraft((previous) => ({
-                    ...previous,
-                    global_styles: {
-                        ...previous.global_styles,
-                        border_radius: event.target.value,
-                    },
-                }))
-            }
-        >
-            <option value="0px">None — 0px</option>
-            <option value="4px">Small — 4px</option>
-            <option value="8px">Medium — 8px</option>
-            <option value="12px">Large — 12px</option>
-            <option value="20px">Extra Large — 20px</option>
-            <option value="28px">XX Large — 28px</option>
-        </select>
-    </div>
-</div>
-
-
-    </div>
-
-</div>
-
-</div>
-
-                    {!selectedPage ? (
-                        <div className="website-empty">
-                            <h2>No page selected</h2>
-                            <p>
-                                Create a page in your clinic dashboard
-                                to start building your website.
-                            </p>
-                        </div>
-                    ) : (
-                        <>
-                            {/* Page settings */}
-                            <div className="website-editor-top">
-                                <div>
-                                    <span className="website-eyebrow">
-                                        PAGE SETTINGS
-                                    </span>
-
-                                    <h2>{selectedPage.title}</h2>
-
-                                    <p className="website-page-url">
-                                        /{selectedPage.slug}
-                                    </p>
-                                </div>
-
-                                <span
-                                    className={
-                                        selectedPage.is_published
-                                            ? "website-status published"
-                                            : "website-status draft"
-                                    }
-                                >
-                                    {selectedPage.is_published
-                                        ? "Published"
-                                        : "Draft"}
-                                </span>
-                            </div>
-
-                            <div className="website-page-settings">
-                                <label>
-                                    Page title
-
-                                    <input
-                                        type="text"
-                                        value={selectedPage.title || ""}
-                                        onChange={(event) =>
-                                            updatePage(
-                                                "title",
-                                                event.target.value
-                                            )
-                                        }
-                                        placeholder="Enter page title"
-                                    />
-                                </label>
-                            </div>
-
-                            {/* Sections */}
-                            <div className="website-sections-heading">
-                                <div>
-                                    <h3>Page sections</h3>
-                                    <p>
-                                        Edit the content and appearance
-                                        of each section.
-                                    </p>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    className="website-add-button"
-                                    onClick={addSection}
-                                >
-                                    + Add section
-                                </button>
-                            </div>
-
-                            <div className="website-sections-list">
-
-                                {(selectedPage.sections || []).map(
-                                    (section, index) => {
-                                        const imageUrl = getImageUrl(
-                                            section.image,
-                                            assets
-                                        );
-
-                                        return (
-                                            <section
-                                                className="website-section-card"
-                                                key={index}
-                                            >
-                                                <div className="website-section-card-header">
-                                                    <div className="website-section-number">
-                                                        {String(index + 1).padStart(2, "0")}
-                                                    </div>
-
-                                                    <div className="website-section-heading">
-                                                        <strong>
-                                                            {section.type || "Section"}
-                                                        </strong>
-
-                                                        <small>
-                                                            Section {index + 1}
-                                                        </small>
-                                                    </div>
-
-                                                    <button
-                                                        type="button"
-                                                        className="website-delete-button"
-                                                        onClick={() =>
-                                                            deleteSection(index)
-                                                        }
-                                                        title="Delete section"
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                </div>
-
-                                                <div className="website-section-fields">
-
-                                                    <label>
-                                                        Section type
-
-                                                        <select
-                                                            value={section.type || "hero"}
-                                                            onChange={(event) =>
-                                                                updateSection(
-                                                                    index,
-                                                                    "type",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                        >
-                                                            <option value="hero">Hero</option>
-                                                            <option value="text">Text</option>
-                                                            <option value="about">About Us</option>
-                                                            <option value="services">Services</option>
-                                                        </select>
-                                                    </label>
-
-                                                   {section.type === "hero" && (
-    <label>
-        Hero Style
-
-        <select
-            value={section.variant || "default"}
-            onChange={(event) =>
-                updateSection(
-                    index,
-                    "variant",
-                    event.target.value
-                )
-            }
-        >
-            <option value="default">Default</option>
-            <option value="modern">Modern</option>
-            <option value="minimal">Minimal</option>
-
-            <option value="classic">Classic</option>
-
-        </select>
-        <small>Selected style: {section.variant}</small>
-
-    </label>
-)}
-                                                    {section.type === "hero" && (
-                                                        <>
-                                                            {/* Heading */}
-
-                                                    <label className="field-full">
-                                                        Heading
-
-                                                        <input
-                                                            type="text"
-                                                            value={section.title || ""}
-                                                            onChange={(event) =>
-                                                                updateSection(
-                                                                    index,
-                                                                    "title",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                            placeholder="Enter heading"
-                                                        />
-                                                    </label>
-
-                                                    <label className="field-full">
-                                                        Subtitle
-
-                                                        <input
-                                                            type="text"
-                                                            value={section.subtitle || ""}
-                                                            onChange={(event) =>
-                                                                updateSection(
-                                                                    index,
-                                                                    "subtitle",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                            placeholder="Enter subtitle"
-                                                        />
-                                                    </label>
-
-
-                                                    <label className="field-full">
-                                                        Description
-
-                                                        <textarea
-                                                            rows={4}
-                                                            value={section.description || ""}
-                                                            onChange={(event) =>
-                                                                updateSection(
-                                                                    index,
-                                                                    "description",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                            placeholder="Write section description..."
-                                                        />
-                                                    </label>
-
-                                                    <label className="field-full">
-                                                        Button text
-
-                                                        <input
-                                                            type="text"
-                                                            value={section.button_text || ""}
-                                                            onChange={(event) =>
-                                                                updateSection(
-                                                                    index,
-                                                                    "button_text",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                            placeholder="Book Appointment"
-                                                        />
-                                                    </label>
-                                                        </>
-)}
-
-{section.type === "services" && (
-    <div className="website-services-editor field-full">
-
-        <h3>Services</h3>
-
-        <label>
-    Cards per row
-    <label>
-    Card Style
-    <label>
-    Image Height
-    <label>
-    Card Spacing
-    <label>
-    Text Alignment
-
-    <select
-        value={section.services_text_align || "left"}
-        onChange={(event) =>
-            updateSection(
-                index,
-                "services_text_align",
-                event.target.value
-            )
-        }
-    >
-        <option value="left">Left</option>
-        <option value="center">Center</option>
-        <option value="right">Right</option>
-    </select>
-</label>
-
-    <select
-        value={section.services_spacing || "medium"}
-        onChange={(event) =>
-            updateSection(
-                index,
-                "services_spacing",
-                event.target.value
-            )
-        }
-    >
-        <option value="small">Small</option>
-        <option value="medium">Medium</option>
-        <option value="large">Large</option>
-    </select>
-</label>
-
-    <select
-        value={section.services_image_height || "medium"}
-        onChange={(event) =>
-            updateSection(
-                index,
-                "services_image_height",
-                event.target.value
-            )
-        }
-    >
-        <option value="small">Small</option>
-        <option value="medium">Medium</option>
-        <option value="large">Large</option>
-    </select>
-</label>
-
-    <select
-        value={section.services_card_style || "default"}
-        onChange={(event) =>
-            updateSection(
-                index,
-                "services_card_style",
-                event.target.value
-            )
-        }
-    >
-        <option value="default">Default</option>
-        <option value="minimal">Minimal</option>
-        <option value="elevated">Elevated</option>
-    </select>
-</label>
-
-    <select
-        value={section.services_columns || 3}
-        onChange={(event) =>
-            updateSection(
-                index,
-                "services_columns",
-                Number(event.target.value)
-            )
-        }
-    >
-        <option value={1}>1 column</option>
-        <option value={2}>2 columns</option>
-        <option value={3}>3 columns</option>
-    </select>
-</label>
-
-        {(section.services || []).map((service, serviceIndex) => (
-            <div
-                className="website-service-editor-card"
-                key={serviceIndex}
-            >
-                <div className="website-service-editor-header">
-                    <strong>
-                        Service {serviceIndex + 1}
-                    </strong>
-
-                    <button
-                        type="button"
-                        onClick={() =>
-                            deleteService(index, serviceIndex)
-                        }
-                    >
-                        Delete
-                    </button>
-                </div>
-
-                <label>
-                    Service title
-
-                    <input
-                        type="text"
-                        value={service.title || ""}
-                        onChange={(event) =>
-                            updateService(
-                                index,
-                                serviceIndex,
-                                "title",
-                                event.target.value
-                            )
-                        }
-                        placeholder="Dental Implants"
-                    />
-                </label>
-
-                <label>
-                    Service description
-
-<label>
-    Service image
-
-    <select
-        value={getImageId(service.image)}
-        onChange={(event) =>
-            updateService(
-                index,
-                serviceIndex,
-                "image",
-                event.target.value
-            )
-        }
-    >
-        <option value="">No image</option>
-
-        {assets.map((asset) => (
-            <option
-                key={asset.id}
-                value={asset.id}
-            >
-                {asset.name}
-            </option>
-        ))}
-    </select>
-</label>
-
-{getImageUrl(service.image, assets) && (
-    <div className="website-service-image-preview">
-        <img
-            src={getImageUrl(service.image, assets)}
-            alt={service.title || "Service image"}
-        />
-    </div>
-)}
-
-
-                    <textarea
-                        rows={3}
-                        value={service.description || ""}
-                        onChange={(event) =>
-                            updateService(
-                                index,
-                                serviceIndex,
-                                "description",
-                                event.target.value
-                            )
-                        }
-                        placeholder="Describe this service..."
-                    />
-                </label>
             </div>
-        ))}
-
-        <button
-            type="button"
-            className="website-add-button"
-            onClick={() => addService(index)}
-        >
-            + Add Service
-        </button>
-
-    </div>
-)}
+        );
+    }
 
 
-                                                    {/* Image library */}
-                                                    <label className="field-full">
-                                                        Section image
+    // Ошибка первоначальной загрузки
+    if (error && pages.length === 0) {
+        return (
+            <div className="flex min-h-[60vh] items-center justify-center bg-[#f6f8f7] px-4">
+                <div className="w-full max-w-md rounded-2xl border border-red-100 bg-white p-7 text-center shadow-sm">
+                    <h2 className="text-lg font-bold text-gray-900">
+                        Не удалось загрузить редактор
+                    </h2>
 
-                                                        <select
-                                                            value={getImageId(section.image)}
-                                                            onChange={(event) =>
-                                                                updateSection(
-                                                                    index,
-                                                                    "image",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                        >
-                                                            <option value="">
-                                                                No image
-                                                            </option>
+                    <p className="mt-2 text-sm text-red-600">
+                        {error}
+                    </p>
 
-                                                            {assets.map((asset) => (
-                                                                <option
-                                                                    key={asset.id}
-                                                                    value={asset.id}
-                                                                >
-                                                                    {asset.name}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </label>
-
-                                                    {imageUrl && (
-                                                        <div className="website-image-preview field-full">
-                                                            <img
-                                                                src={imageUrl}
-                                                                alt={
-                                                                    section.image?.alt_text ||
-                                                                    "Section preview"
-                                                                }
-                                                            />
-                                                        </div>
-                                                    )}
-
-                                                    {assets.length === 0 && (
-                                                        <p className="website-no-assets field-full">
-                                                            Your Media Library is empty.
-                                                            Upload images in the clinic
-                                                            dashboard first.
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </section>
-                                        );
-                                    }
-                                )}
-
-                                {(selectedPage.sections || []).length === 0 && (
-                                    <div className="website-empty-sections">
-                                        <h3>No sections yet</h3>
-                                        <p>
-                                            Add your first section to start
-                                            building this page.
-                                        </p>
-
-                                        <button
-                                            type="button"
-                                            className="website-add-button"
-                                            onClick={addSection}
-                                        >
-                                            + Add first section
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Bottom actions */}
-                            <div className="website-bottom-actions">
-                                <span>
-                                    {selectedPage.sections?.length || 0} sections
-                                </span>
-
-                                <button
-                                    type="button"
-                                    className="website-save-button"
-                                    onClick={savePage}
-                                    disabled={saving || publishing}
-                                >
-                                    {saving ? "Saving..." : "Save changes"}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </main>
-                  {/* Live Website Preview */}
-                <aside className="website-preview-panel">
-                    <WebsitePreview page={selectedPage}
-                    assets={assets}
-                     branding={brandingDraft}/>
-                </aside>
-
+                    <button
+                        type="button"
+                        onClick={loadWebsite}
+                        className="mt-5 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                    >
+                        Повторить
+                    </button>
+                </div>
             </div>
+        );
+    }
+
+
+    // Основной интерфейс
+    return (
+        <div className="min-h-screen bg-[#f6f8f7]">
+            <WebsiteHeader
+                clinicName={branding.clinic_name}
+                saving={saving}
+                publishing={publishing}
+                onSave={savePage}
+                onPublish={publishPage}
+            />
+
+            <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+
+                {error && (
+                    <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        <p>{error}</p>
+
+                        <button
+                            type="button"
+                            onClick={() => setError("")}
+                            className="font-bold"
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
+
+                {success && (
+                    <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        <p>{success}</p>
+
+                        <button
+                            type="button"
+                            onClick={() => setSuccess("")}
+                            className="font-bold"
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
+
+                <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[240px_minmax(0,1fr)]">
+
+                    <PagesSidebar
+                        pages={pages}
+                        selectedPageId={selectedPageId}
+                        onSelect={setSelectedPageId}
+                    />
+
+                    <div className="min-w-0 space-y-6">
+
+                        <BrandingEditor
+                            branding={branding}
+                            onUpdate={updateBranding}
+                            onUpdateGroup={updateBrandingGroup}
+                            onUploadLogo={uploadLogo}
+                            uploading={uploading}
+                        />
+
+                        {selectedPage ? (
+                            <PageEditor
+                                page={selectedPage}
+                                assets={assets}
+                                onUpdatePage={updatePage}
+                                onUpdateSection={updateSection}
+                                onAddSection={addSection}
+                                onDeleteSection={deleteSection}
+                                onUpdateService={updateService}
+                                onAddService={addService}
+                                onDeleteService={deleteService}
+                                onUploadAsset={uploadAsset}
+                                uploading={uploading}
+                            />
+                        ) : (
+                            <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
+                                <h3 className="font-semibold text-gray-800">
+                                    Страницы пока не созданы
+                                </h3>
+
+                                <p className="mt-2 text-sm text-gray-500">
+                                    Создайте страницу, чтобы начать настройку сайта.
+                                </p>
+                            </div>
+                        )}
+
+                        {selectedPage && (
+                            <WebsitePreview
+                                page={selectedPage}
+                                branding={branding}
+                                assets={assets}
+                            />
+                        )}
+
+                    </div>
+                </div>
+            </main>
         </div>
     );
 }

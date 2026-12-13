@@ -2,7 +2,7 @@
 from django.urls import path
 from clinics.views import DashboardStatsAPIView, DashboardAppointmentsChartAPIView,\
     RecentAppointmentsAPIView, ClinicBrandingAPIView, ClinicPageListCreateAPIView,ClinicPageDetailAPIView,\
-    ClinicPagePublishAPIView,ClinicAssetListCreateAPIView
+    ClinicPagePublishAPIView,ClinicAssetListCreateAPIView,ClinicSettingsAPIView
 
 
 urlpatterns = [
@@ -22,6 +22,7 @@ urlpatterns = [
     path("pages/<uuid:pk>/",ClinicPageDetailAPIView.as_view(),name="clinic-page-detail",),
     path("pages/<uuid:pk>/publish/",ClinicPagePublishAPIView.as_view(),name="clinic-page-publish",),
     path("assets/",ClinicAssetListCreateAPIView.as_view(), name="clinic-assets",),
+    path("settings/", ClinicSettingsAPIView.as_view(), name="clinic-settings"),
 
 
 

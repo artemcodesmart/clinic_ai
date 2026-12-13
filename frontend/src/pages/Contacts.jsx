@@ -1,11 +1,40 @@
 
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+
 import Header from "../components/Header";
+import api from "../services/api";
 import "./Contacts.css";
 
 function Contacts() {
+    const { slug } = useParams();
+
+    const [clinic, setClinic] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        const fetchClinic = async () => {
+            try {
+                const response = await api.get(`/clinics/${slug}/`);
+                setClinic(response.data);
+            } catch (err) {
+                console.error("Clinic loading error:", err);
+                setError("Clinic not found.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchClinic();
+    }, [slug]);
+
+    if (loading) return <p>Loading...</p>;
+    if (error) return <p>{error}</p>;
+
     return (
         <div className="contacts-page">
-            <Header />
+            <Header clinic={clinic} slug={slug} />
 
             <main>
                 <section className="contacts-hero">
@@ -23,7 +52,6 @@ function Contacts() {
                 </section>
 
                 <section className="contacts-content">
-
                     <div className="contacts-info">
 
                         <div className="contact-card">
@@ -31,7 +59,7 @@ function Contacts() {
                             <div>
                                 <h3>Phone</h3>
                                 <p>Call us to schedule your visit.</p>
-                                <span>Phone number to be added</span>
+                                <span>{clinic.phone || "Phone not provided"}</span>
                             </div>
                         </div>
 
@@ -40,7 +68,7 @@ function Contacts() {
                             <div>
                                 <h3>Email</h3>
                                 <p>Send us your questions.</p>
-                                <span>Email address to be added</span>
+                                <span>{clinic.email || "Email not provided"}</span>
                             </div>
                         </div>
 
@@ -49,16 +77,7 @@ function Contacts() {
                             <div>
                                 <h3>Our Location</h3>
                                 <p>Visit our dental clinic.</p>
-                                <span>Clinic address to be added</span>
-                            </div>
-                        </div>
-
-                        <div className="contact-card">
-                            <div className="contact-icon">◷</div>
-                            <div>
-                                <h3>Working Hours</h3>
-                                <p>Monday – Saturday</p>
-                                <span>Working hours to be added</span>
+                                <span>{clinic.address || "Address not provided"}</span>
                             </div>
                         </div>
 
@@ -74,11 +93,9 @@ function Contacts() {
                         </p>
 
                         <div className="contacts-message-decoration">
-                            <span>CLINIC</span>
-                            <strong>1</strong>
+                            <span>{clinic.name}</span>
                         </div>
                     </div>
-
                 </section>
             </main>
         </div>
