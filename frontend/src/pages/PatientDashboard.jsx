@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
@@ -54,17 +55,17 @@ function PatientDashboard() {
     }, []);
 
     useEffect(() => {
-    const loadClinic = async () => {
-        try {
-            const response = await api.get("/auth/me/");
-            setClinic(response.data.clinic);
-        } catch (error) {
-            console.error("CLINIC LOAD ERROR:", error);
-        }
-    };
+        const loadClinic = async () => {
+            try {
+                const response = await api.get("/auth/me/");
+                setClinic(response.data.clinic);
+            } catch (error) {
+                console.error("CLINIC LOAD ERROR:", error);
+            }
+        };
 
-    loadClinic();
-}, []);
+        loadClinic();
+    }, []);
 
     useEffect(() => {
         loadDashboard();
@@ -86,11 +87,10 @@ function PatientDashboard() {
 
     if (loading) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7]">
+            <div className="flex min-h-screen items-center justify-center bg-[#F5F8F8]">
                 <div className="text-center">
-                    <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#dcebe3] border-t-[#477c69]" />
-
-                    <p className="text-sm text-[#668176]">
+                    <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#DDE6E7] border-t-[#183B40]" />
+                    <p className="text-sm text-[#829395]">
                         Loading your dashboard...
                     </p>
                 </div>
@@ -100,23 +100,23 @@ function PatientDashboard() {
 
     if (error) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7] p-6">
-                <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
-                    <div className="mb-3 text-3xl text-rose-500">
+            <div className="flex min-h-screen items-center justify-center bg-[#F5F8F8] p-6">
+                <div className="w-full max-w-md rounded-3xl border border-[#DDE6E7] bg-white p-8 text-center shadow-sm">
+                    <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDF0EF] text-xl font-semibold text-rose-500">
                         !
                     </div>
 
-                    <h2 className="text-lg font-semibold text-[#193b32]">
+                    <h2 className="text-lg font-semibold text-[#183B40]">
                         Unable to Load Dashboard
                     </h2>
 
-                    <p className="mt-2 text-sm text-[#84958d]">
+                    <p className="mt-2 text-sm leading-6 text-[#829395]">
                         {error}
                     </p>
 
                     <button
                         onClick={() => window.location.reload()}
-                        className="mt-6 rounded-xl bg-[#477c69] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#356653]"
+                        className="mt-6 rounded-xl bg-[#183B40] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#254F55]"
                     >
                         Try Again
                     </button>
@@ -140,7 +140,7 @@ function PatientDashboard() {
                 : cancelledAppointments;
 
     return (
-        <div className="min-h-screen bg-[#f6f8f7] text-[#193b32] lg:flex">
+        <div className="min-h-screen bg-[#F5F8F8] text-[#183B40] lg:flex">
 
             {/* SIDEBAR */}
 
@@ -157,44 +157,46 @@ function PatientDashboard() {
 
             <main className="min-w-0 flex-1 pb-24 lg:pb-8">
 
-    {clinic && (
-        <div className="mx-auto max-w-6xl px-5 pt-3 sm:px-8 lg:px-10">
-            <div className="flex items-center gap-3 rounded-xl border border-[#E5ECEF] bg-white px-4 py-2.5">
+                {/* CLINIC INFORMATION */}
 
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF0F3] text-[#718F9D]">
-                    ✦
-                </div>
+                {clinic && (
+                    <div className="mx-auto max-w-6xl px-5 pt-5 sm:px-8 lg:px-10">
+                        <div className="flex items-center gap-3 rounded-2xl border border-[#DDE6E7] bg-white px-4 py-3 shadow-sm">
 
-                <div className="min-w-0">
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-[#91AEBB]">
-                        Your Clinic
-                    </p>
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F5F5] text-lg text-[#91AEBB]">
+                                ✦
+                            </div>
 
-                    <div className="flex flex-wrap items-center gap-x-2">
-                        <h2 className="truncate text-sm font-semibold text-[#344B56]">
-                            {clinic.name}
-                        </h2>
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#91AEBB]">
+                                    Your Clinic
+                                </p>
 
-                        <span className="text-xs text-gray-400">
-                            / {clinic.slug}
-                        </span>
+                                <div className="flex flex-wrap items-center gap-x-2">
+                                    <h2 className="truncate text-sm font-semibold text-[#183B40]">
+                                        {clinic.name}
+                                    </h2>
+
+                                    <span className="text-xs text-[#829395]">
+                                        / {clinic.slug}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                )}
 
-            </div>
-        </div>
-    )}
                 <PatientHeader
                     title={pageTitles[activeTab]}
                     patientName={patient.name}
                 />
 
-                <div className="mx-auto max-w-6xl space-y-8 px-5 py-7 sm:px-8 sm:py-9 lg:px-10">
+                <div className="mx-auto max-w-6xl space-y-9 px-5 py-7 sm:px-8 sm:py-9 lg:px-10">
+
+                    {/* OVERVIEW */}
 
                     {activeTab === "overview" && (
                         <>
-                            {/* WELCOME */}
-
                             <WelcomeCard
                                 firstName={firstName}
                                 onBookAppointment={() =>
@@ -202,15 +204,11 @@ function PatientDashboard() {
                                 }
                             />
 
-                            {/* STATISTICS */}
-
                             <StatisticsCards
                                 upcomingCount={upcomingAppointments.length}
                                 completedCount={appointmentHistory.length}
                                 cancelledCount={cancelledAppointments.length}
                             />
-
-                            {/* NEXT APPOINTMENT */}
 
                             <NextAppointment
                                 appointments={upcomingAppointments}
@@ -226,29 +224,33 @@ function PatientDashboard() {
                             {/* PATIENT INFORMATION */}
 
                             <section>
-                                <div className="mb-4 flex items-center justify-between">
-                                    <h2 className="text-lg font-bold">
+                                <div className="mb-5">
+                                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#91AEBB]">
+                                        Personal details
+                                    </p>
+
+                                    <h2 className="text-xl font-semibold tracking-tight text-[#183B40]">
                                         My Information
                                     </h2>
                                 </div>
 
                                 <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="rounded-2xl border border-[#e7eeea] bg-white p-5">
-                                        <p className="text-xs text-[#91a49a]">
+                                    <div className="rounded-2xl border border-[#DDE6E7] bg-white p-5 shadow-sm">
+                                        <p className="text-xs font-medium text-[#829395]">
                                             Patient Name
                                         </p>
 
-                                        <p className="mt-2 font-semibold text-[#365b4e]">
+                                        <p className="mt-2 font-semibold text-[#183B40]">
                                             {patient.name || "Not provided"}
                                         </p>
                                     </div>
 
-                                    <div className="rounded-2xl border border-[#e7eeea] bg-white p-5">
-                                        <p className="text-xs text-[#91a49a]">
+                                    <div className="rounded-2xl border border-[#DDE6E7] bg-white p-5 shadow-sm">
+                                        <p className="text-xs font-medium text-[#829395]">
                                             Phone Number
                                         </p>
 
-                                        <p className="mt-2 font-semibold text-[#365b4e]">
+                                        <p className="mt-2 font-semibold text-[#183B40]">
                                             {patient.phone || "Not provided"}
                                         </p>
                                     </div>
@@ -258,20 +260,24 @@ function PatientDashboard() {
                             {/* UPCOMING APPOINTMENTS */}
 
                             <section>
-                                <div className="mb-5 flex items-center justify-between gap-3">
+                                <div className="mb-5 flex items-end justify-between gap-3">
                                     <div>
-                                        <h2 className="text-lg font-bold">
+                                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#91AEBB]">
+                                            Your schedule
+                                        </p>
+
+                                        <h2 className="text-xl font-semibold tracking-tight text-[#183B40]">
                                             Upcoming Appointments
                                         </h2>
 
-                                        <p className="mt-1 text-sm text-[#91a49a]">
+                                        <p className="mt-1 text-sm text-[#829395]">
                                             Your scheduled clinic visits
                                         </p>
                                     </div>
 
                                     <button
                                         onClick={() => setActiveTab("upcoming")}
-                                        className="shrink-0 text-sm font-semibold text-[#477c69] hover:text-[#244b3e]"
+                                        className="shrink-0 text-sm font-semibold text-[#183B40] transition hover:text-[#91AEBB]"
                                     >
                                         View All →
                                     </button>
@@ -288,17 +294,18 @@ function PatientDashboard() {
 
                             {/* AI ASSISTANT */}
 
-                            <section className="flex flex-col gap-5 rounded-2xl border border-[#e7eeea] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <div className="mb-2 text-xs font-bold tracking-wider text-[#477c69]">
+                            <section className="flex flex-col gap-6 overflow-hidden rounded-3xl border border-[#DDE6E7] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                                <div className="max-w-lg">
+                                    <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#F0F5F5] px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#718F9D]">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#91AEBB]" />
                                         DENTAL CARE AI
                                     </div>
 
-                                    <h2 className="text-lg font-bold">
+                                    <h2 className="text-xl font-semibold tracking-tight text-[#183B40]">
                                         Your Virtual Assistant
                                     </h2>
 
-                                    <p className="mt-2 max-w-lg text-sm leading-6 text-[#84958d]">
+                                    <p className="mt-2 text-sm leading-6 text-[#829395]">
                                         Ask questions about your appointments
                                         or let our AI assistant help you find
                                         a convenient time for your visit.
@@ -307,7 +314,7 @@ function PatientDashboard() {
 
                                 <button
                                     onClick={() => navigate("/conversations")}
-                                    className="shrink-0 rounded-xl border border-[#b9d5c7] px-5 py-3 text-sm font-semibold text-[#477c69] transition hover:bg-[#edf5f0]"
+                                    className="shrink-0 rounded-xl bg-[#183B40] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#254F55]"
                                 >
                                     Open Chat →
                                 </button>
@@ -319,12 +326,16 @@ function PatientDashboard() {
 
                     {activeTab === "upcoming" && (
                         <section>
-                            <div className="mb-5">
-                                <h2 className="text-lg font-bold">
+                            <div className="mb-6">
+                                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#91AEBB]">
+                                    Your schedule
+                                </p>
+
+                                <h2 className="text-xl font-semibold tracking-tight text-[#183B40]">
                                     Upcoming Appointments
                                 </h2>
 
-                                <p className="mt-1 text-sm text-[#91a49a]">
+                                <p className="mt-1 text-sm text-[#829395]">
                                     All your active clinic appointments
                                 </p>
                             </div>
@@ -339,7 +350,7 @@ function PatientDashboard() {
 
                             <button
                                 onClick={() => navigate("/conversations")}
-                                className="mt-6 rounded-xl bg-[#477c69] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#356653]"
+                                className="mt-6 rounded-xl bg-[#183B40] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#254F55]"
                             >
                                 Book an Appointment →
                             </button>
@@ -350,12 +361,16 @@ function PatientDashboard() {
 
                     {activeTab === "history" && (
                         <section>
-                            <div className="mb-5">
-                                <h2 className="text-lg font-bold">
+                            <div className="mb-6">
+                                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#91AEBB]">
+                                    Your records
+                                </p>
+
+                                <h2 className="text-xl font-semibold tracking-tight text-[#183B40]">
                                     Visit History
                                 </h2>
 
-                                <p className="mt-1 text-sm text-[#91a49a]">
+                                <p className="mt-1 text-sm text-[#829395]">
                                     Your previous clinic visits
                                 </p>
                             </div>
@@ -374,12 +389,16 @@ function PatientDashboard() {
 
                     {activeTab === "cancelled" && (
                         <section>
-                            <div className="mb-5">
-                                <h2 className="text-lg font-bold">
+                            <div className="mb-6">
+                                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#91AEBB]">
+                                    Appointment records
+                                </p>
+
+                                <h2 className="text-xl font-semibold tracking-tight text-[#183B40]">
                                     Cancelled Appointments
                                 </h2>
 
-                                <p className="mt-1 text-sm text-[#91a49a]">
+                                <p className="mt-1 text-sm text-[#829395]">
                                     Appointments that have been cancelled
                                 </p>
                             </div>
@@ -413,7 +432,6 @@ function PatientDashboard() {
                     onBooked={loadDashboard}
                 />
             )}
-
         </div>
     );
 }

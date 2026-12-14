@@ -38,7 +38,6 @@ function PatientRegister() {
 
         try {
             await api.post(`/auth/patient-register/${slug}/`, form);
-
             navigate(`/login/${slug}`);
         } catch (error) {
             console.error("Registration error:", error.response?.data);
@@ -59,110 +58,106 @@ function PatientRegister() {
         }
     };
 
+    const inputClass =
+        "w-full rounded-xl border border-[#DDE6E7] bg-white px-4 py-3.5 text-sm text-[#183B40] outline-none transition placeholder:text-[#A2B0B2] hover:border-[#B9CBCD] focus:border-[#91AEBB] focus:ring-4 focus:ring-[#91AEBB]/10";
+
+    const labelClass =
+        "mb-2 block text-sm font-medium text-[#344F52]";
+
     return (
-        <div className="min-h-screen flex bg-[#F5F7F8]">
+        <div className="flex min-h-screen bg-[#F5F8F8]">
 
-            {/* Left side */}
+            {/* Left panel */}
+            <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-[#183B40] p-12 text-white lg:flex xl:p-16">
 
-            <div className="hidden lg:flex w-1/2 bg-[#91AEBB] p-16 flex-col justify-between text-white">
+                <div className="pointer-events-none absolute -right-40 top-20 h-[500px] w-[500px] rounded-full border border-white/10" />
+                <div className="pointer-events-none absolute -right-20 top-40 h-[350px] w-[350px] rounded-full bg-[#91AEBB]/10 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-40 -left-40 h-[450px] w-[450px] rounded-full bg-[#91AEBB]/10 blur-3xl" />
 
-                <Link to="/" className="text-2xl font-semibold tracking-wide">
-                    CLINIC<span className="text-[#DCE8EC]">FLOW</span>
+                <Link
+                    to="/"
+                    className="relative z-10 text-2xl font-semibold tracking-tight"
+                >
+                    CLINIC<span className="text-[#91AEBB]">FLOW</span>
                 </Link>
 
-                <div className="max-w-lg">
+                <div className="relative z-10 max-w-xl">
 
-                    <span className="text-sm tracking-[3px] uppercase text-white/80">
-                        PATIENT REGISTRATION
+                    <span className="text-xs font-semibold uppercase tracking-[0.25em] text-[#91AEBB]">
+                        Patient registration
                     </span>
 
-                    <h1 className="text-5xl font-semibold leading-tight mt-6">
-                        Start Your Journey.
-                        <span className="block text-[#E1EBEF]">
-                            Smile With Confidence.
+                    <h1 className="mt-7 text-5xl font-semibold leading-[1.12] tracking-tight xl:text-6xl">
+                        Your journey to a
+                        <span className="block text-[#91AEBB]">
+                            healthier smile.
                         </span>
                     </h1>
 
-                    <p className="text-lg text-white/85 mt-6 leading-relaxed">
-                        Create your account and stay connected
-                        with your dental care. Your healthier,
-                        brighter smile starts here.
+                    <p className="mt-7 max-w-md text-base leading-8 text-white/60">
+                        Create your personal account and make managing
+                        your dental care simple. Your smile deserves
+                        attention and care.
                     </p>
 
-                    <div className="mt-10 space-y-5">
+                    <div className="mt-12 space-y-6">
 
-                        <div className="flex items-center gap-3">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-white/20">
-                                ✓
-                            </span>
-                            Personalized dental care
-                        </div>
+                        {[
+                            "Personalized dental care",
+                            "Easy appointment management",
+                            "Professional medical team",
+                        ].map((item, index) => (
+                            <div key={item} className="flex items-center gap-4">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-sm text-[#91AEBB]">
+                                    0{index + 1}
+                                </span>
 
-                        <div className="flex items-center gap-3">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-white/20">
-                                ✓
-                            </span>
-                            Easy appointment access
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-white/20">
-                                ✓
-                            </span>
-                            A friendly professional team
-                        </div>
+                                <span className="text-sm text-white/80">
+                                    {item}
+                                </span>
+                            </div>
+                        ))}
 
                     </div>
                 </div>
 
-                <p className="text-sm text-white/70">
+                <p className="relative z-10 text-xs tracking-wide text-white/40">
                     Professional care. Comfortable experience.
                 </p>
-
             </div>
 
-            {/* Right side */}
-
-            <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
+            {/* Registration form */}
+            <div className="flex flex-1 items-center justify-center px-5 py-12 sm:px-10 lg:px-12">
 
                 <div className="w-full max-w-md">
 
-                    <div className="mb-8">
+                    <Link
+                        to="/"
+                        className="text-xl font-semibold tracking-tight text-[#183B40] lg:hidden"
+                    >
+                        CLINIC<span className="text-[#91AEBB]">FLOW</span>
+                    </Link>
 
-                        <Link
-                            to="/"
-                            className="lg:hidden text-2xl font-semibold text-[#91AEBB]"
-                        >
-                            CLINICFLOW
-                        </Link>
+                    <div className="mb-9 mt-10 lg:mt-0">
 
-                        <span className="text-xs font-semibold tracking-[2px] text-[#91AEBB] block mt-6">
-                            CREATE YOUR ACCOUNT
+                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#91AEBB]">
+                            Create your account
                         </span>
 
-                        <h2 className="text-3xl font-semibold text-[#263A43] mt-3">
-                            Patient Registration
+                        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#183B40] sm:text-4xl">
+                            Patient registration
                         </h2>
 
-                        <p className="text-gray-500 mt-3">
-                            Fill in your details to create your patient account.
+                        <p className="mt-3 text-sm leading-7 text-[#829395]">
+                            Enter your details to create your personal account.
                         </p>
-
-                        <div className="mt-5 rounded-xl border border-[#E5ECEF] bg-white px-4 py-3">
-                            <p className="text-xs font-medium uppercase tracking-wider text-[#91AEBB]">
-                                Registering with clinic
-                            </p>
-                            <p className="mt-1 font-semibold text-[#344750]">
-                                {slug}
-                            </p>
-                        </div>
 
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} className="space-y-5">
 
                         <div>
-                            <label htmlFor="register-name" className="block text-sm font-medium text-[#344750] mb-2">
+                            <label htmlFor="register-name" className={labelClass}>
                                 Full Name
                             </label>
 
@@ -174,12 +169,12 @@ function PatientRegister() {
                                 onChange={handleChange}
                                 autoComplete="name"
                                 required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                                className={inputClass}
                             />
                         </div>
 
                         <div>
-                            <label htmlFor="register-phone" className="block text-sm font-medium text-[#344750] mb-2">
+                            <label htmlFor="register-phone" className={labelClass}>
                                 Phone Number
                             </label>
 
@@ -192,12 +187,12 @@ function PatientRegister() {
                                 onChange={handleChange}
                                 autoComplete="tel"
                                 required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                                className={inputClass}
                             />
                         </div>
 
                         <div>
-                            <label htmlFor="register-email" className="block text-sm font-medium text-[#344750] mb-2">
+                            <label htmlFor="register-email" className={labelClass}>
                                 Email Address
                             </label>
 
@@ -209,12 +204,12 @@ function PatientRegister() {
                                 value={form.email}
                                 onChange={handleChange}
                                 autoComplete="email"
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                                className={inputClass}
                             />
                         </div>
 
                         <div>
-                            <label htmlFor="register-username" className="block text-sm font-medium text-[#344750] mb-2">
+                            <label htmlFor="register-username" className={labelClass}>
                                 Username
                             </label>
 
@@ -226,12 +221,12 @@ function PatientRegister() {
                                 onChange={handleChange}
                                 autoComplete="username"
                                 required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                                className={inputClass}
                             />
                         </div>
 
                         <div>
-                            <label htmlFor="register-password" className="block text-sm font-medium text-[#344750] mb-2">
+                            <label htmlFor="register-password" className={labelClass}>
                                 Password
                             </label>
 
@@ -244,15 +239,16 @@ function PatientRegister() {
                                 onChange={handleChange}
                                 autoComplete="new-password"
                                 required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
+                                className={inputClass}
                             />
-                            <p className="text-xs text-gray-400 mt-2">
+
+                            <p className="mt-2 text-xs text-[#9AA8AA]">
                                 Minimum 8 characters.
                             </p>
                         </div>
 
                         {error && (
-                            <div className="text-sm text-red-600 bg-red-50 border border-red-100 p-3 rounded-lg">
+                            <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
                                 {error}
                             </div>
                         )}
@@ -260,34 +256,42 @@ function PatientRegister() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full py-3 rounded-xl bg-[#91AEBB] text-white font-semibold hover:bg-[#7F9EAC] transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="group flex w-full items-center justify-center gap-3 rounded-xl bg-[#183B40] py-4 text-sm font-semibold text-white shadow-lg shadow-[#183B40]/10 transition duration-300 hover:-translate-y-0.5 hover:bg-[#27565B] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {loading ? "Creating account..." : "Create Account"}
+
+                            {!loading && (
+                                <span className="transition-transform group-hover:translate-x-1">
+                                    →
+                                </span>
+                            )}
                         </button>
 
                     </form>
 
-                    <p className="text-center text-sm text-gray-500 mt-8">
-                        Already have an account?{" "}
-                        <Link
-                            to={`/login/${slug}`}
-                            className="text-[#718F9D] font-semibold hover:underline"
-                        >
-                            Sign In
-                        </Link>
-                    </p>
+                    <div className="mt-8 border-t border-[#E1E9EA] pt-7 text-center">
 
-                    <Link
-                        to="/"
-                        className="block text-center text-sm text-gray-400 mt-6 hover:text-gray-600"
-                    >
-                        ← Back to Home
-                    </Link>
+                        <p className="text-sm text-[#829395]">
+                            Already have an account?{" "}
+                            <Link
+                                to={`/login/${slug}`}
+                                className="font-semibold text-[#527C84] transition hover:text-[#183B40]"
+                            >
+                                Sign In
+                            </Link>
+                        </p>
+
+                        <Link
+                            to="/"
+                            className="mt-6 inline-block text-xs font-medium text-[#9AA8AA] transition hover:text-[#183B40]"
+                        >
+                            ← Back to Home
+                        </Link>
+
+                    </div>
 
                 </div>
-
             </div>
-
         </div>
     );
 }

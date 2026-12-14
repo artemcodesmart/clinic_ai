@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../services/api";
 
@@ -28,7 +28,6 @@ function Login() {
 
             const me = await api.get("/auth/me/");
 
-            // Проверяем принадлежность пациента клинике
             if (
                 me.data.role === "patient" &&
                 slug &&
@@ -48,7 +47,6 @@ function Login() {
             } else {
                 window.location.href = "/patient";
             }
-
         } catch (error) {
             console.error("LOGIN ERROR:", error.response?.data);
 
@@ -62,165 +60,179 @@ function Login() {
         }
     };
 
+    const inputClass = `
+        w-full h-13 px-4
+        rounded-xl
+        border border-[#DDE6E7]
+        bg-white
+        text-[#183B40]
+        placeholder:text-[#A5B2B4]
+        outline-none
+        transition
+        focus:border-[#91AEBB]
+        focus:ring-4 focus:ring-[#91AEBB]/15
+    `;
+
     return (
-        <div className="min-h-screen flex bg-[#F5F7F8]">
+        <div className="min-h-screen bg-[#F5F8F8] flex items-center justify-center px-5 py-12">
 
-            {/* Left side */}
+            <div className="w-full max-w-[1050px] grid lg:grid-cols-2 bg-white rounded-[28px] overflow-hidden border border-[#E5ECEC] shadow-[0_20px_70px_rgba(24,59,64,0.07)]">
 
-            <div className="hidden lg:flex w-1/2 bg-[#91AEBB] p-16 flex-col justify-between text-white">
+                {/* Left panel */}
 
-                <Link to="/" className="text-2xl font-semibold tracking-wide">
-                    CLINIC<span className="text-[#DCE8EC]">FLOW</span>
-                </Link>
+                <div className="hidden lg:flex flex-col justify-between bg-[#183B40] p-14 text-white min-h-[650px]">
 
-                <div className="max-w-lg">
+                    <Link to="/" className="text-2xl font-semibold tracking-tight">
+                        CLINIC<span className="text-[#91AEBB]">FLOW</span>
+                    </Link>
 
-                    <span className="text-sm tracking-[3px] uppercase text-white/80">
-                        {slug ? "PATIENT PORTAL" : "DENTAL MANAGEMENT PLATFORM"}
-                    </span>
+                    <div className="max-w-md">
 
-                    <h1 className="text-5xl font-semibold leading-tight mt-6">
-                        {slug
-                            ? "Your smile starts here."
-                            : "Everything your clinic needs."}
-                    </h1>
+                        <p className="text-xs font-semibold tracking-[3px] text-[#91AEBB] uppercase">
+                            {slug ? "Patient portal" : "Dental management platform"}
+                        </p>
 
-                    <p className="text-lg text-white/85 mt-6 leading-relaxed">
-                        {slug
-                            ? "Access your appointments and stay connected with your dental clinic."
-                            : "Manage your clinic, connect with patients and organize appointments in one place."}
+                        <h1 className="mt-7 text-[46px] leading-[1.15] font-semibold tracking-tight">
+                            {slug
+                                ? "Your smile starts here."
+                                : "Everything your clinic needs."}
+                        </h1>
+
+                        <p className="mt-6 text-base leading-8 text-white/65">
+                            {slug
+                                ? "Access your appointments and stay connected with your dental clinic."
+                                : "Manage your clinic, connect with patients and organize appointments in one place."}
+                        </p>
+
+                        <div className="mt-10 w-16 h-[2px] bg-[#91AEBB]" />
+
+                    </div>
+
+                    <p className="text-xs tracking-wide text-white/40">
+                        One platform. Better clinic management.
                     </p>
 
                 </div>
 
-                <p className="text-sm text-white/70">
-                    One platform. Better clinic management.
-                </p>
+                {/* Login form */}
 
-            </div>
+                <div className="flex items-center justify-center px-6 py-12 sm:px-12 lg:px-14">
 
-            {/* Right side */}
-
-            <div className="flex-1 flex items-center justify-center p-6">
-
-                <div className="w-full max-w-md">
-
-                    <div className="mb-10">
+                    <div className="w-full max-w-[390px]">
 
                         <Link
                             to="/"
-                            className="lg:hidden text-2xl font-semibold text-[#91AEBB]"
+                            className="lg:hidden inline-block text-xl font-semibold tracking-tight text-[#183B40]"
                         >
-                            CLINICFLOW
+                            CLINIC<span className="text-[#91AEBB]">FLOW</span>
                         </Link>
 
-                        <span className="text-xs font-semibold tracking-[2px] text-[#91AEBB] block mt-6">
-                            WELCOME BACK
-                        </span>
+                        <div className="mb-10 mt-8 lg:mt-0">
 
-                        <h2 className="text-3xl font-semibold text-[#263A43] mt-3">
-                            Sign in to your account
-                        </h2>
+                            <p className="text-xs font-semibold tracking-[2.5px] uppercase text-[#91AEBB]">
+                                Welcome back
+                            </p>
 
-                        <p className="text-gray-500 mt-3">
-                            {slug
-                                ? "Sign in to access your clinic account."
-                                : "Enter your credentials to continue."}
-                        </p>
+                            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#183B40]">
+                                Sign in
+                            </h2>
 
-                        {slug && (
-                            <div className="mt-5 rounded-xl border border-[#E5ECEF] bg-white px-4 py-3">
-                                <p className="text-xs font-medium uppercase tracking-wider text-[#91AEBB]">
-                                    Clinic
-                                </p>
-                                <p className="mt-1 font-semibold text-[#344750]">
-                                    {slug}
-                                </p>
+                            <p className="mt-3 text-sm leading-6 text-[#829395]">
+                                {slug
+                                    ? "Sign in to access your clinic account."
+                                    : "Enter your credentials to continue."}
+                            </p>
+
+                        </div>
+
+                        <form onSubmit={handleLogin} className="space-y-6">
+
+                            <div>
+                                <label className="block mb-2 text-sm font-medium text-[#344F53]">
+                                    Username
+                                </label>
+
+                                <input
+                                    type="text"
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
+                                    placeholder="Enter your username"
+                                    autoComplete="username"
+                                    required
+                                    className={inputClass}
+                                />
                             </div>
-                        )}
+
+                            <div>
+                                <label className="block mb-2 text-sm font-medium text-[#344F53]">
+                                    Password
+                                </label>
+
+                                <input
+                                    type="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="Enter your password"
+                                    autoComplete="current-password"
+                                    required
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            {error && (
+                                <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+                                    {error}
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="
+                                    w-full h-13 rounded-xl
+                                    bg-[#183B40]
+                                    text-white text-sm font-semibold
+                                    transition duration-200
+                                    hover:bg-[#28545A]
+                                    disabled:opacity-50
+                                    disabled:cursor-not-allowed
+                                "
+                            >
+                                {loading ? "Signing in..." : "Sign In"}
+                            </button>
+
+                        </form>
+
+                        <div className="mt-9 text-center text-sm text-[#829395]">
+
+                            Don't have an account?{" "}
+
+                            {slug ? (
+                                <Link
+                                    to={`/register/${slug}`}
+                                    className="font-semibold text-[#527985] hover:text-[#183B40] transition"
+                                >
+                                    Create patient account
+                                </Link>
+                            ) : (
+                                <Link
+                                    to="/clinic/register"
+                                    className="font-semibold text-[#527985] hover:text-[#183B40] transition"
+                                >
+                                    Register your clinic
+                                </Link>
+                            )}
+
+                        </div>
+
+                        <Link
+                            to="/"
+                            className="block mt-8 text-center text-xs text-[#A0ADAF] hover:text-[#183B40] transition"
+                        >
+                            ← Back to Home
+                        </Link>
 
                     </div>
-
-                    <form onSubmit={handleLogin} className="space-y-5">
-
-                        <div>
-                            <label className="block text-sm font-medium text-[#344750] mb-2">
-                                Username
-                            </label>
-
-                            <input
-                                type="text"
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                placeholder="Enter your username"
-                                autoComplete="username"
-                                required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-[#344750] mb-2">
-                                Password
-                            </label>
-
-                            <input
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Enter your password"
-                                autoComplete="current-password"
-                                required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white outline-none focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20"
-                            />
-                        </div>
-
-                        {error && (
-                            <div className="text-sm text-red-600 bg-red-50 border border-red-100 p-3 rounded-lg">
-                                {error}
-                            </div>
-                        )}
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full py-3 rounded-xl bg-[#91AEBB] text-white font-semibold hover:bg-[#7F9EAC] transition disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {loading ? "Signing in..." : "Sign In"}
-                        </button>
-
-                    </form>
-
-                    {slug && (
-                        <p className="text-center text-sm text-gray-500 mt-8">
-                            Don't have an account?{" "}
-                            <Link
-                                to={`/register/${slug}`}
-                                className="text-[#718F9D] font-semibold hover:underline"
-                            >
-                                Create patient account
-                            </Link>
-                        </p>
-                    )}
-
-                    {!slug && (
-                        <p className="text-center text-sm text-gray-500 mt-8">
-                            Don't have an account?{" "}
-                            <Link
-                                to="/clinic/register"
-                                className="text-[#718F9D] font-semibold hover:underline"
-                            >
-                                Register your clinic
-                            </Link>
-                        </p>
-                    )}
-
-                    <Link
-                        to="/"
-                        className="block text-center text-sm text-gray-400 mt-6 hover:text-gray-600"
-                    >
-                        ← Back to Home
-                    </Link>
 
                 </div>
 

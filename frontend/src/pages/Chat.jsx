@@ -292,40 +292,42 @@ function Chat() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#F5F8F9] text-[#668995]">
-                <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#E1E9EB] border-t-[#123D35]" />
-                <span className="text-sm font-medium">Loading chat...</span>
+            <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F5F8F8] text-[#829395]">
+                <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#DDE6E7] border-t-[#183B40]" />
+                <span className="text-sm font-medium">
+                    Loading conversation...
+                </span>
             </div>
         );
     }
 
     return (
-        <div className="flex h-screen flex-col overflow-hidden bg-[#F5F8F9] text-[#123D35]">
+        <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F5F8F8] text-[#183B40]">
 
             {/* HEADER */}
-            <header className="z-10 flex shrink-0 items-center justify-between border-b border-[#E1E9EB] bg-white px-4 py-3 shadow-sm sm:px-8">
+            <header className="z-10 flex shrink-0 items-center justify-between border-b border-[#DDE6E7] bg-white px-4 py-3 sm:px-8">
                 <div className="flex min-w-0 items-center gap-3">
 
                     <button
                         type="button"
                         onClick={() => navigate("/conversations")}
                         aria-label="Back to conversations"
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl text-[#668995] transition hover:bg-[#EAF1F3] hover:text-[#123D35]"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl text-[#829395] transition hover:bg-[#F0F5F5] hover:text-[#183B40]"
                     >
                         ←
                     </button>
 
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#123D35] text-xl text-white">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#183B40] text-xl text-white">
                         ✦
                     </div>
 
                     <div className="min-w-0">
-                        <h2 className="truncate font-semibold text-[#123D35]">
+                        <h2 className="truncate font-semibold tracking-tight text-[#183B40]">
                             Dental Clinic
                         </h2>
 
-                        <span className="flex items-center gap-2 text-xs text-[#668995]">
-                            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        <span className="flex items-center gap-2 text-xs text-[#829395]">
+                            <span className="h-2 w-2 rounded-full bg-[#91AEBB]" />
                             {role === "admin"
                                 ? "Administrator"
                                 : "AI Clinic Assistant"}
@@ -342,27 +344,28 @@ function Chat() {
                 onScroll={handleScroll}
                 className="flex-1 overflow-y-auto px-4 py-6 sm:px-8"
             >
-                <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+                <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col gap-5">
 
+                    {/* EMPTY STATE */}
                     {messages.length === 0 && (
-                        <div className="flex min-h-full flex-col items-center justify-center py-10 text-center">
+                        <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
 
-                            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-[#123D35] text-3xl text-white shadow-lg">
+                            <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-3xl bg-[#183B40] text-3xl text-white shadow-sm">
                                 ✦
                             </div>
 
-                            <span className="mb-3 text-xs font-bold tracking-[0.2em] text-[#668995]">
-                                DENTAL AI ASSISTANT
+                            <span className="mb-3 text-[10px] font-semibold tracking-[0.22em] text-[#91AEBB]">
+                                DENTAL CARE ASSISTANT
                             </span>
 
-                            <h3 className="mb-3 text-2xl font-semibold text-[#123D35]">
-                                Welcome!
+                            <h3 className="mb-3 text-2xl font-semibold tracking-tight text-[#183B40]">
+                                How can we help you?
                             </h3>
 
-                            <p className="mb-8 max-w-md text-sm leading-7 text-[#668995]">
-                                I'm your dental clinic AI assistant.
-                                I can help you find a doctor, learn about
-                                available services and book an appointment.
+                            <p className="mb-8 max-w-md text-sm leading-7 text-[#829395]">
+                                Ask us about doctors, available services or
+                                appointments. Our assistant is here to help
+                                you find the right care.
                             </p>
 
                             <div className="grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
@@ -372,10 +375,24 @@ function Chat() {
                                     onClick={() =>
                                         handleQuickAction("I want to book an appointment")
                                     }
-                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                    className="group flex items-center gap-4 rounded-2xl border border-[#DDE6E7] bg-white p-4 text-left transition hover:border-[#91AEBB] hover:bg-[#FAFCFC]"
                                 >
-                                    <span className="text-xl">📅</span>
-                                    Book an appointment
+                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F5F5] text-lg transition group-hover:bg-[#E7EFF0]">
+                                        📅
+                                    </span>
+
+                                    <span>
+                                        <span className="block text-sm font-semibold text-[#183B40]">
+                                            Book an appointment
+                                        </span>
+                                        <span className="mt-1 block text-xs text-[#829395]">
+                                            Find a convenient time
+                                        </span>
+                                    </span>
+
+                                    <span className="ml-auto text-[#91AEBB] transition group-hover:translate-x-1">
+                                        →
+                                    </span>
                                 </button>
 
                                 <button
@@ -383,10 +400,24 @@ function Chat() {
                                     onClick={() =>
                                         handleQuickAction("Which doctors work at the clinic?")
                                     }
-                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                    className="group flex items-center gap-4 rounded-2xl border border-[#DDE6E7] bg-white p-4 text-left transition hover:border-[#91AEBB] hover:bg-[#FAFCFC]"
                                 >
-                                    <span className="text-xl">👨‍⚕️</span>
-                                    Our doctors
+                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F5F5] text-lg transition group-hover:bg-[#E7EFF0]">
+                                        👨‍⚕️
+                                    </span>
+
+                                    <span>
+                                        <span className="block text-sm font-semibold text-[#183B40]">
+                                            Meet our doctors
+                                        </span>
+                                        <span className="mt-1 block text-xs text-[#829395]">
+                                            Explore our specialists
+                                        </span>
+                                    </span>
+
+                                    <span className="ml-auto text-[#91AEBB] transition group-hover:translate-x-1">
+                                        →
+                                    </span>
                                 </button>
 
                                 <button
@@ -394,10 +425,24 @@ function Chat() {
                                     onClick={() =>
                                         handleQuickAction("What services and prices are available?")
                                     }
-                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                    className="group flex items-center gap-4 rounded-2xl border border-[#DDE6E7] bg-white p-4 text-left transition hover:border-[#91AEBB] hover:bg-[#FAFCFC]"
                                 >
-                                    <span className="text-xl">💎</span>
-                                    Services and prices
+                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F5F5] text-lg transition group-hover:bg-[#E7EFF0]">
+                                        ✧
+                                    </span>
+
+                                    <span>
+                                        <span className="block text-sm font-semibold text-[#183B40]">
+                                            Services and prices
+                                        </span>
+                                        <span className="mt-1 block text-xs text-[#829395]">
+                                            Discover our treatments
+                                        </span>
+                                    </span>
+
+                                    <span className="ml-auto text-[#91AEBB] transition group-hover:translate-x-1">
+                                        →
+                                    </span>
                                 </button>
 
                                 <button
@@ -405,22 +450,38 @@ function Chat() {
                                     onClick={() =>
                                         handleQuickAction("Tell me about the clinic")
                                     }
-                                    className="flex items-center gap-3 rounded-2xl border border-[#E1E9EB] bg-white p-4 text-left text-sm font-medium text-[#123D35] transition hover:border-[#91AEBB] hover:bg-[#EAF1F3]"
+                                    className="group flex items-center gap-4 rounded-2xl border border-[#DDE6E7] bg-white p-4 text-left transition hover:border-[#91AEBB] hover:bg-[#FAFCFC]"
                                 >
-                                    <span className="text-xl">ℹ️</span>
-                                    About the clinic
+                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F5F5] text-lg transition group-hover:bg-[#E7EFF0]">
+                                        ℹ
+                                    </span>
+
+                                    <span>
+                                        <span className="block text-sm font-semibold text-[#183B40]">
+                                            About the clinic
+                                        </span>
+                                        <span className="mt-1 block text-xs text-[#829395]">
+                                            Learn more about us
+                                        </span>
+                                    </span>
+
+                                    <span className="ml-auto text-[#91AEBB] transition group-hover:translate-x-1">
+                                        →
+                                    </span>
                                 </button>
 
                             </div>
                         </div>
                     )}
 
+                    {/* ERROR */}
                     {error && (
-                        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                             {error}
                         </div>
                     )}
 
+                    {/* MESSAGE LIST */}
                     {messages.map((message) => {
                         const isAdmin = message.role === "admin";
                         const isAssistant = message.role === "assistant";
@@ -434,15 +495,15 @@ function Chat() {
                                 }`}
                             >
                                 <div
-                                    className={`max-w-[90%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[75%] ${
+                                    className={`max-w-[90%] px-4 py-3 sm:max-w-[75%] ${
                                         isOwnMessage
-                                            ? "rounded-br-md bg-[#123D35] text-white"
+                                            ? "rounded-2xl rounded-br-md bg-[#183B40] text-white"
                                             : isAdmin
-                                                ? "rounded-bl-md border border-[#E1E9EB] bg-[#EAF1F3] text-[#123D35]"
-                                                : "rounded-bl-md border border-[#E1E9EB] bg-white text-[#123D35]"
+                                                ? "rounded-2xl rounded-bl-md border border-[#DDE6E7] bg-[#EDF3F3] text-[#183B40]"
+                                                : "rounded-2xl rounded-bl-md border border-[#DDE6E7] bg-white text-[#183B40]"
                                     }`}
                                 >
-                                    <strong className="mb-2 block text-xs font-semibold opacity-80">
+                                    <strong className="mb-2 block text-[11px] font-semibold opacity-75">
                                         {isAdmin
                                             ? "Administrator"
                                             : isAssistant
@@ -474,7 +535,7 @@ function Chat() {
 
             {/* INPUT */}
             <form
-                className="shrink-0 border-t border-[#E1E9EB] bg-white px-4 py-4 sm:px-8"
+                className="shrink-0 border-t border-[#DDE6E7] bg-white px-4 py-4 sm:px-8"
                 onSubmit={(event) => {
                     event.preventDefault();
                     sendMessage();
@@ -486,22 +547,26 @@ function Chat() {
                         value={messageText}
                         onChange={(event) => setMessageText(event.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="Type your message..."
+                        placeholder="Write your message..."
                         disabled={sending}
                         rows={1}
-                        className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-[#E1E9EB] bg-[#F5F8F9] px-4 py-3 text-sm text-[#123D35] outline-none transition placeholder:text-[#91AEBB] focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20 disabled:opacity-60"
+                        className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-[#DDE6E7] bg-[#F5F8F8] px-4 py-3 text-sm text-[#183B40] outline-none transition placeholder:text-[#9AABAE] focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20 disabled:opacity-60"
                     />
 
                     <button
                         type="submit"
                         disabled={sending || !messageText.trim() || !role}
                         aria-label="Send message"
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#123D35] text-2xl font-semibold text-white transition hover:bg-[#1B5147] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#183B40] text-2xl font-semibold text-white transition hover:bg-[#254F55] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         {sending ? "..." : "↑"}
                     </button>
 
                 </div>
+
+                <p className="mx-auto mt-2 max-w-4xl text-center text-[10px] text-[#A0AFB1]">
+                    Press Enter to send · Shift + Enter for a new line
+                </p>
             </form>
 
         </div>

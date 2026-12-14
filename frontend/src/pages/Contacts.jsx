@@ -28,147 +28,160 @@ function Contacts() {
             }
         };
 
-        fetchClinic();
+        if (slug) {
+            fetchClinic();
+        } else {
+            setLoading(false);
+            setError("Clinic not found.");
+        }
     }, [slug]);
 
     if (loading) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#F5F8F9]">
-                <p className="text-[#668995]">Loading clinic information...</p>
+            <div className="flex min-h-screen items-center justify-center bg-[#F5F8F8]">
+                <p className="text-sm text-[#829395]">
+                    Loading clinic information...
+                </p>
             </div>
         );
     }
 
     if (error || !clinic) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#F5F8F9]">
-                <p className="text-red-500">{error || "Clinic not found."}</p>
+            <div className="flex min-h-screen items-center justify-center bg-[#F5F8F8]">
+                <p className="text-red-500">
+                    {error || "Clinic not found."}
+                </p>
             </div>
         );
     }
 
     const contactItems = [
         {
-            icon: "☎",
+            number: "01",
             title: "Phone",
-            description: "Call us to schedule your visit.",
             value: clinic.phone || "Phone not provided",
+            href: clinic.phone ? `tel:${clinic.phone}` : null,
         },
         {
-            icon: "✉",
+            number: "02",
             title: "Email",
-            description: "Send us your questions.",
             value: clinic.email || "Email not provided",
+            href: clinic.email ? `mailto:${clinic.email}` : null,
         },
         {
-            icon: "⌖",
-            title: "Our Location",
-            description: "Visit our dental clinic.",
+            number: "03",
+            title: "Location",
             value: clinic.address || "Address not provided",
+            href: null,
         },
     ];
 
     return (
-        <div className="min-h-screen bg-[#F5F8F9] text-[#123D35]">
-
+        <div className="min-h-screen bg-[#F5F8F8] text-[#183B40]">
             <Header clinic={clinic} slug={slug} />
 
             <main>
-
                 {/* Hero */}
-                <section className="bg-gradient-to-br from-[#EAF1F3] via-white to-[#F5F8F9] px-5 py-20 text-center sm:px-8 sm:py-24 lg:px-12">
-
-                    <div className="mx-auto max-w-3xl">
-
-                        <span className="text-xs font-bold tracking-[2px] text-[#668995]">
-                            GET IN TOUCH
-                        </span>
-
-                        <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                            We're here to
-                            <span className="block text-[#668995]">
-                                help you smile.
+                <section className="px-5 pb-16 pt-20 sm:px-8 sm:pb-20 sm:pt-28 lg:px-12">
+                    <div className="mx-auto max-w-7xl">
+                        <div className="max-w-3xl">
+                            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#91AEBB]">
+                                Get in touch
                             </span>
-                        </h1>
 
-                        <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-gray-500 sm:text-lg">
-                            Have a question or need to schedule an appointment?
-                            Get in touch with our team. We'll be happy to help.
-                        </p>
+                            <h1 className="mt-6 text-5xl font-semibold leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+                                We're here to
+                                <span className="block text-[#91AEBB]">
+                                    help you smile.
+                                </span>
+                            </h1>
 
+                            <p className="mt-7 max-w-xl text-base leading-8 text-[#829395] sm:text-lg">
+                                Have a question or need to schedule an
+                                appointment? Our team is ready to help.
+                            </p>
+                        </div>
                     </div>
                 </section>
 
-                {/* Contact Content */}
-                <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
+                {/* Contact details */}
+                <section className="px-5 pb-24 sm:px-8 lg:px-12">
+                    <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_0.85fr] lg:gap-20">
 
-                    <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-2 lg:gap-12">
+                        <div>
+                            <div className="border-b border-[#DDE6E7] pb-5">
+                                <h2 className="text-xl font-semibold">
+                                    Contact information
+                                </h2>
+                                <p className="mt-2 text-sm text-[#829395]">
+                                    Everything you need to reach us.
+                                </p>
+                            </div>
 
-                        {/* Contact Information */}
-                        <div className="space-y-5">
+                            <div>
+                                {contactItems.map((item) => (
+                                    <div
+                                        key={item.number}
+                                        className="grid grid-cols-[42px_1fr] gap-4 border-b border-[#DDE6E7] py-7 sm:grid-cols-[55px_1fr]"
+                                    >
+                                        <span className="pt-1 text-xs font-medium tracking-wider text-[#91AEBB]">
+                                            {item.number}
+                                        </span>
 
-                            {contactItems.map((item) => (
-                                <div
-                                    key={item.title}
-                                    className="flex items-start gap-5 rounded-2xl border border-[#E1E9EB] bg-white p-6 transition hover:border-[#B7C9CE] hover:shadow-md sm:p-8"
-                                >
+                                        <div>
+                                            <h3 className="text-base font-semibold">
+                                                {item.title}
+                                            </h3>
 
-                                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#EAF1F3] text-2xl text-[#668995]">
-                                        {item.icon}
+                                            {item.href ? (
+                                                <a
+                                                    href={item.href}
+                                                    className="mt-2 inline-block break-words text-sm text-[#829395] transition hover:text-[#183B40] sm:text-base"
+                                                >
+                                                    {item.value}
+                                                </a>
+                                            ) : (
+                                                <p className="mt-2 break-words text-sm text-[#829395] sm:text-base">
+                                                    {item.value}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
-
-                                    <div className="min-w-0">
-                                        <h3 className="text-lg font-bold text-[#123D35]">
-                                            {item.title}
-                                        </h3>
-
-                                        <p className="mt-1 text-sm text-gray-500">
-                                            {item.description}
-                                        </p>
-
-                                        <p className="mt-3 break-words font-semibold text-[#668995]">
-                                            {item.value}
-                                        </p>
-                                    </div>
-
-                                </div>
-                            ))}
-
+                                ))}
+                            </div>
                         </div>
 
-                        {/* Contact Message */}
-                        <div className="relative flex min-h-[350px] flex-col justify-between overflow-hidden rounded-3xl bg-[#123D35] p-8 text-white sm:p-12">
-
-                            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#91AEBB]/20 blur-3xl" />
-
-                            <div className="relative z-10">
-
-                                <span className="text-xs font-bold tracking-[2px] text-[#B7CDD4]">
-                                    CONTACT US
+                        {/* Clinic information */}
+                        <div className="flex min-h-[360px] flex-col justify-between rounded-[28px] bg-[#183B40] p-8 text-white sm:p-10 lg:p-12">
+                            <div>
+                                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#91AEBB]">
+                                    Your dental clinic
                                 </span>
 
-                                <h2 className="mt-5 max-w-md text-3xl font-bold leading-tight sm:text-4xl">
-                                    Let's talk about your smile.
+                                <h2 className="mt-8 text-3xl font-semibold leading-tight sm:text-4xl">
+                                    A healthier smile starts with a conversation.
                                 </h2>
 
-                                <p className="mt-6 max-w-md leading-8 text-white/70">
-                                    Our team is ready to answer your questions
-                                    and help you find the right treatment.
+                                <p className="mt-6 max-w-sm text-sm leading-7 text-white/60">
+                                    Get in touch with our team. We'll be happy
+                                    to answer your questions and help you
+                                    plan your visit.
                                 </p>
-
                             </div>
 
-                            <div className="relative z-10 mt-12 border-t border-white/20 pt-6">
-                                <span className="text-lg font-semibold tracking-wide text-[#B7CDD4]">
+                            <div className="mt-16 border-t border-white/15 pt-6">
+                                <p className="text-xs uppercase tracking-wider text-white/40">
+                                    Clinic
+                                </p>
+                                <p className="mt-2 text-xl font-medium">
                                     {clinic.name}
-                                </span>
+                                </p>
                             </div>
-
                         </div>
 
                     </div>
                 </section>
-
             </main>
         </div>
     );

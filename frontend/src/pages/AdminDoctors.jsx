@@ -19,6 +19,15 @@ const emptySchedule = weekdays.map((_, weekday) => ({
     is_day_off: true,
 }));
 
+const inputClass =
+    "w-full rounded-xl border border-[#DDE6E7] bg-white px-4 py-3 text-sm text-[#183B40] outline-none transition placeholder:text-[#A0ADAF] focus:border-[#91AEBB] focus:ring-2 focus:ring-[#91AEBB]/20 disabled:bg-[#F5F8F8]";
+
+const primaryButton =
+    "inline-flex items-center justify-center rounded-xl bg-[#183B40] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#254F55] disabled:cursor-not-allowed disabled:opacity-50";
+
+const secondaryButton =
+    "inline-flex items-center justify-center rounded-xl border border-[#DDE6E7] bg-white px-4 py-2.5 text-sm font-medium text-[#183B40] transition hover:bg-[#F5F8F8]";
+
 function AdminDoctors() {
     const [doctors, setDoctors] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -30,7 +39,6 @@ function AdminDoctors() {
     const [saving, setSaving] = useState(false);
     const [formError, setFormError] = useState("");
 
-    // Working hours
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [schedule, setSchedule] = useState(emptySchedule);
     const [hoursLoading, setHoursLoading] = useState(false);
@@ -195,14 +203,21 @@ function AdminDoctors() {
     };
 
     return (
-        <div className="p-6">
-            <div className="mb-6 flex items-center justify-between">
+        <div className="min-h-full bg-[#F5F8F8] p-4 sm:p-6 lg:p-8">
+
+            {/* Page header */}
+            <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#91AEBB]">
+                        Clinic management
+                    </p>
+
+                    <h1 className="text-2xl font-semibold tracking-tight text-[#183B40] sm:text-3xl">
                         Doctors
                     </h1>
-                    <p className="mt-1 text-sm text-gray-500">
-                        Manage your clinic doctors.
+
+                    <p className="mt-2 text-sm text-[#829395]">
+                        Manage your medical team and working schedules.
                     </p>
                 </div>
 
@@ -212,58 +227,129 @@ function AdminDoctors() {
                         setFormError("");
                         setIsModalOpen(true);
                     }}
-                    className="rounded-lg bg-emerald-600 px-5 py-3 font-medium text-white transition hover:bg-emerald-700"
+                    className={primaryButton}
                 >
-                    + Add Doctor
+                    <span className="mr-2 text-lg">+</span>
+                    Add doctor
                 </button>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            {/* Doctors card */}
+            <div className="overflow-hidden rounded-2xl border border-[#DDE6E7] bg-white shadow-[0_4px_24px_rgba(24,59,64,0.03)]">
+
+                <div className="flex items-center justify-between border-b border-[#EDF1F1] px-5 py-5 sm:px-6">
+                    <div>
+                        <h2 className="font-semibold text-[#183B40]">
+                            Medical team
+                        </h2>
+                        <p className="mt-1 text-xs text-[#829395]">
+                            {doctors.length} registered doctors
+                        </p>
+                    </div>
+
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F0F5F5] text-[#183B40]">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            className="h-5 w-5"
+                        >
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M20 8v6M23 11h-6" />
+                        </svg>
+                    </div>
+                </div>
+
                 {loading ? (
-                    <p className="p-6 text-gray-500">Loading doctors...</p>
+                    <div className="space-y-4 p-6">
+                        {[1, 2, 3].map((item) => (
+                            <div
+                                key={item}
+                                className="h-16 animate-pulse rounded-xl bg-[#F3F6F6]"
+                            />
+                        ))}
+                    </div>
                 ) : error ? (
-                    <div className="p-6">
-                        <p className="mb-3 text-red-500">{error}</p>
+                    <div className="p-8 text-center">
+                        <p className="mb-4 text-sm text-red-500">{error}</p>
                         <button
                             onClick={fetchDoctors}
-                            className="text-emerald-700 underline"
+                            className={secondaryButton}
                         >
                             Try again
                         </button>
                     </div>
                 ) : doctors.length === 0 ? (
-                    <p className="p-6 text-gray-500">No doctors found.</p>
+                    <div className="px-6 py-16 text-center">
+                        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F0F5F5] text-[#91AEBB]">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                className="h-7 w-7"
+                            >
+                                <circle cx="9" cy="7" r="4" />
+                                <path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M22 11h-6" />
+                            </svg>
+                        </div>
+
+                        <h3 className="font-semibold text-[#183B40]">
+                            No doctors yet
+                        </h3>
+
+                        <p className="mt-2 text-sm text-[#829395]">
+                            Add your first doctor to manage the clinic schedule.
+                        </p>
+                    </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead className="bg-gray-50 text-sm text-gray-500">
-                                <tr>
-                                    <th className="px-6 py-4">Name</th>
+                        <table className="w-full min-w-[600px] text-left">
+                            <thead className="bg-[#F8FAFA]">
+                                <tr className="text-[11px] font-semibold uppercase tracking-wider text-[#829395]">
+                                    <th className="px-6 py-4">Doctor</th>
                                     <th className="px-6 py-4">Specialty</th>
                                     <th className="px-6 py-4">Status</th>
-                                    <th className="px-6 py-4">Schedule</th>
+                                    <th className="px-6 py-4 text-right">Schedule</th>
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-gray-100">
+                            <tbody className="divide-y divide-[#EDF1F1]">
                                 {doctors.map((doctor) => (
-                                    <tr key={doctor.id}>
-                                        <td className="px-6 py-4 font-medium text-gray-800">
-                                            {doctor.name}
+                                    <tr
+                                        key={doctor.id}
+                                        className="transition hover:bg-[#FAFCFC]"
+                                    >
+                                        <td className="px-6 py-5">
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF1F2] text-sm font-semibold text-[#183B40]">
+                                                    {doctor.name?.charAt(0)?.toUpperCase() || "D"}
+                                                </div>
+
+                                                <span className="font-medium text-[#183B40]">
+                                                    {doctor.name}
+                                                </span>
+                                            </div>
                                         </td>
-                                        <td className="px-6 py-4 text-gray-600">
+
+                                        <td className="px-6 py-5 text-sm text-[#829395]">
                                             {doctor.specialty || "Not specified"}
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">
+
+                                        <td className="px-6 py-5">
+                                            <span className="inline-flex items-center gap-2 rounded-full bg-[#EDF5F1] px-3 py-1.5 text-xs font-medium text-[#477B65]">
+                                                <span className="h-1.5 w-1.5 rounded-full bg-[#65A486]" />
                                                 Active
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4">
+
+                                        <td className="px-6 py-5 text-right">
                                             <button
                                                 type="button"
                                                 onClick={() => openWorkingHours(doctor)}
-                                                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                                                className="rounded-lg border border-[#DDE6E7] px-3 py-2 text-xs font-medium text-[#183B40] transition hover:border-[#91AEBB] hover:bg-[#F0F5F5]"
                                             >
                                                 Working hours
                                             </button>
@@ -278,61 +364,70 @@ function AdminDoctors() {
 
             {/* Add doctor modal */}
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                        <div className="mb-6 flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-gray-800">
-                                Add New Doctor
-                            </h2>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102B2E]/50 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-md rounded-2xl border border-[#DDE6E7] bg-white p-6 shadow-2xl sm:p-8">
+
+                        <div className="mb-7 flex items-start justify-between">
+                            <div>
+                                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#91AEBB]">
+                                    Medical team
+                                </p>
+                                <h2 className="text-xl font-semibold text-[#183B40]">
+                                    Add new doctor
+                                </h2>
+                                <p className="mt-1 text-sm text-[#829395]">
+                                    Enter the doctor's information.
+                                </p>
+                            </div>
 
                             <button
                                 type="button"
                                 onClick={() => setIsModalOpen(false)}
-                                className="text-2xl text-gray-400 hover:text-gray-700"
+                                className="flex h-9 w-9 items-center justify-center rounded-lg text-xl text-[#829395] transition hover:bg-[#F0F5F5] hover:text-[#183B40]"
                             >
                                 &times;
                             </button>
                         </div>
 
-                        <form onSubmit={handleAddDoctor}>
-                            <div className="mb-4">
-                                <label className="mb-2 block text-sm font-medium text-gray-700">
-                                    Doctor Name
+                        <form onSubmit={handleAddDoctor} className="space-y-5">
+                            <div>
+                                <label className="mb-2 block text-sm font-medium text-[#183B40]">
+                                    Doctor name
                                 </label>
                                 <input
                                     type="text"
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
                                     placeholder="Enter doctor name"
-                                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-emerald-500"
+                                    className={inputClass}
                                     required
                                 />
                             </div>
 
-                            <div className="mb-5">
-                                <label className="mb-2 block text-sm font-medium text-gray-700">
+                            <div>
+                                <label className="mb-2 block text-sm font-medium text-[#183B40]">
                                     Specialty
                                 </label>
                                 <input
                                     type="text"
                                     value={specialty}
                                     onChange={(e) => setSpecialty(e.target.value)}
-                                    placeholder="Enter specialty"
-                                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-emerald-500"
+                                    placeholder="e.g. Dentist, Orthodontist"
+                                    className={inputClass}
                                 />
                             </div>
 
                             {formError && (
-                                <p className="mb-4 text-sm text-red-600">
+                                <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
                                     {formError}
                                 </p>
                             )}
 
-                            <div className="flex justify-end gap-3">
+                            <div className="flex gap-3 pt-2">
                                 <button
                                     type="button"
                                     onClick={() => setIsModalOpen(false)}
-                                    className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+                                    className={`${secondaryButton} flex-1`}
                                 >
                                     Cancel
                                 </button>
@@ -340,9 +435,9 @@ function AdminDoctors() {
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="rounded-lg bg-emerald-600 px-5 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                                    className={`${primaryButton} flex-1`}
                                 >
-                                    {saving ? "Saving..." : "Save Doctor"}
+                                    {saving ? "Saving..." : "Save doctor"}
                                 </button>
                             </div>
                         </form>
@@ -352,14 +447,20 @@ function AdminDoctors() {
 
             {/* Working hours modal */}
             {selectedDoctor && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-                        <div className="mb-6 flex items-center justify-between">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#102B2E]/50 p-4 backdrop-blur-sm">
+                    <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DDE6E7] bg-white p-5 shadow-2xl sm:p-8">
+
+                        <div className="mb-7 flex items-start justify-between">
                             <div>
-                                <h2 className="text-xl font-bold text-gray-800">
-                                    Working Hours
+                                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#91AEBB]">
+                                    Schedule management
+                                </p>
+
+                                <h2 className="text-xl font-semibold text-[#183B40]">
+                                    Working hours
                                 </h2>
-                                <p className="mt-1 text-sm text-gray-500">
+
+                                <p className="mt-1 text-sm text-[#829395]">
                                     {selectedDoctor.name}
                                 </p>
                             </div>
@@ -367,25 +468,34 @@ function AdminDoctors() {
                             <button
                                 type="button"
                                 onClick={closeWorkingHours}
-                                className="text-2xl text-gray-400 hover:text-gray-700"
+                                className="flex h-9 w-9 items-center justify-center rounded-lg text-xl text-[#829395] transition hover:bg-[#F0F5F5] hover:text-[#183B40]"
                             >
                                 &times;
                             </button>
                         </div>
 
                         {hoursLoading ? (
-                            <p className="py-8 text-center text-gray-500">
-                                Loading schedule...
-                            </p>
+                            <div className="space-y-3 py-4">
+                                {[1, 2, 3, 4, 5, 6, 7].map((item) => (
+                                    <div
+                                        key={item}
+                                        className="h-16 animate-pulse rounded-xl bg-[#F3F6F6]"
+                                    />
+                                ))}
+                            </div>
                         ) : (
                             <>
-                                <div className="space-y-3">
+                                <div className="mb-5 grid grid-cols-1 gap-3">
                                     {schedule.map((day) => (
                                         <div
                                             key={day.weekday}
-                                            className="grid grid-cols-1 items-center gap-3 rounded-xl border border-gray-200 p-3 sm:grid-cols-[1fr_110px_110px_100px]"
+                                            className={`grid grid-cols-1 items-center gap-3 rounded-xl border p-3 transition sm:grid-cols-[1fr_110px_110px_100px] ${
+                                                day.is_day_off
+                                                    ? "border-[#EDF1F1] bg-[#FAFCFC]"
+                                                    : "border-[#DDE6E7] bg-white"
+                                            }`}
                                         >
-                                            <span className="font-medium text-gray-700">
+                                            <span className="text-sm font-medium text-[#183B40]">
                                                 {weekdays[day.weekday]}
                                             </span>
 
@@ -400,7 +510,7 @@ function AdminDoctors() {
                                                         e.target.value
                                                     )
                                                 }
-                                                className="w-full rounded-lg border border-gray-300 px-2 py-2 text-sm disabled:bg-gray-100"
+                                                className={inputClass}
                                             />
 
                                             <input
@@ -414,10 +524,10 @@ function AdminDoctors() {
                                                         e.target.value
                                                     )
                                                 }
-                                                className="w-full rounded-lg border border-gray-300 px-2 py-2 text-sm disabled:bg-gray-100"
+                                                className={inputClass}
                                             />
 
-                                            <label className="flex items-center gap-2 text-sm text-gray-600">
+                                            <label className="flex cursor-pointer items-center gap-2 text-sm text-[#829395]">
                                                 <input
                                                     type="checkbox"
                                                     checked={day.is_day_off}
@@ -428,7 +538,7 @@ function AdminDoctors() {
                                                             e.target.checked
                                                         )
                                                     }
-                                                    className="h-4 w-4 accent-emerald-600"
+                                                    className="h-4 w-4 accent-[#183B40]"
                                                 />
                                                 Day off
                                             </label>
@@ -437,22 +547,22 @@ function AdminDoctors() {
                                 </div>
 
                                 {hoursError && (
-                                    <p className="mt-4 text-sm text-red-600">
+                                    <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
                                         {hoursError}
                                     </p>
                                 )}
 
                                 {hoursSuccess && (
-                                    <p className="mt-4 text-sm text-emerald-700">
+                                    <p className="mb-4 rounded-xl bg-[#EDF5F1] px-4 py-3 text-sm text-[#477B65]">
                                         {hoursSuccess}
                                     </p>
                                 )}
 
-                                <div className="mt-6 flex justify-end gap-3">
+                                <div className="flex flex-col-reverse gap-3 border-t border-[#EDF1F1] pt-5 sm:flex-row sm:justify-end">
                                     <button
                                         type="button"
                                         onClick={closeWorkingHours}
-                                        className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+                                        className={secondaryButton}
                                     >
                                         Close
                                     </button>
@@ -461,9 +571,9 @@ function AdminDoctors() {
                                         type="button"
                                         onClick={handleSaveWorkingHours}
                                         disabled={hoursSaving}
-                                        className="rounded-lg bg-emerald-600 px-5 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                                        className={primaryButton}
                                     >
-                                        {hoursSaving ? "Saving..." : "Save Schedule"}
+                                        {hoursSaving ? "Saving..." : "Save schedule"}
                                     </button>
                                 </div>
                             </>

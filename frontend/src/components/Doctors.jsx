@@ -29,95 +29,145 @@ function Doctors({ slug }) {
 
         if (slug) {
             fetchDoctors();
+        } else {
+            setDoctors([]);
+            setLoading(false);
         }
     }, [slug]);
 
     return (
         <section
             id="doctors"
-            className="bg-white px-5 py-20 sm:px-8 sm:py-24 lg:px-12"
+            className="relative overflow-hidden bg-[#F5F8F8] px-5 py-24 sm:px-8 lg:px-12 lg:py-32"
         >
-            <div className="mx-auto max-w-7xl">
+            <div className="pointer-events-none absolute -right-40 top-0 h-96 w-96 rounded-full bg-[#91AEBB]/10 blur-3xl" />
+
+            <div className="relative mx-auto max-w-7xl">
 
                 {/* Heading */}
-                <div className="mx-auto mb-14 max-w-2xl text-center">
+                <div className="mx-auto mb-16 max-w-2xl text-center">
 
-                    <span className="text-xs font-bold tracking-[2px] text-[#668995]">
+                    <span className="inline-flex items-center gap-3 rounded-full border border-[#DCE6E7] bg-white px-5 py-2 text-[10px] font-bold tracking-[2.5px] text-[#668995]">
+                        <span className="h-px w-5 bg-[#91AEBB]" />
                         MEET OUR TEAM
+                        <span className="h-px w-5 bg-[#91AEBB]" />
                     </span>
 
-                    <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#123D35] sm:text-4xl lg:text-5xl">
-                        Our Experienced Doctors
+                    <h2 className="mt-7 text-4xl font-semibold tracking-tight text-[#183B40] sm:text-5xl lg:text-6xl">
+                        Meet Our Doctors
                     </h2>
 
-                    <p className="mt-5 text-base leading-7 text-gray-500 sm:text-lg">
-                        Meet our caring dental professionals dedicated
-                        to making every visit comfortable.
+                    <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-[#829395] sm:text-lg">
+                        Experienced professionals committed to your
+                        dental health, comfort and confident smile.
                     </p>
 
                 </div>
 
                 {/* Loading */}
                 {loading && (
-                    <p className="py-12 text-center text-gray-500">
-                        Loading doctors...
-                    </p>
+                    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                        {[1, 2, 3].map((item) => (
+                            <div
+                                key={item}
+                                className="animate-pulse rounded-[28px] border border-[#E3EBEC] bg-white p-8"
+                            >
+                                <div className="mx-auto h-32 w-32 rounded-full bg-[#EAF1F2]" />
+                                <div className="mx-auto mt-7 h-5 w-40 rounded-lg bg-[#EAF1F2]" />
+                                <div className="mx-auto mt-4 h-4 w-28 rounded-lg bg-[#EAF1F2]" />
+                                <div className="mx-auto mt-8 h-12 w-44 rounded-xl bg-[#EAF1F2]" />
+                            </div>
+                        ))}
+                    </div>
                 )}
 
                 {/* Error */}
                 {!loading && error && (
-                    <p className="py-12 text-center text-red-500">
+                    <div className="rounded-2xl border border-red-100 bg-white p-10 text-center text-sm text-red-500">
                         {error}
-                    </p>
+                    </div>
                 )}
 
                 {/* Empty State */}
                 {!loading && !error && doctors.length === 0 && (
-                    <p className="py-12 text-center text-gray-500">
-                        No doctors available at the moment.
-                    </p>
+                    <div className="rounded-3xl border border-[#E3EBEC] bg-white px-6 py-16 text-center">
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EAF1F2] text-2xl text-[#668995]">
+                            ✦
+                        </div>
+
+                        <h3 className="mt-6 text-xl font-semibold text-[#183B40]">
+                            Our team is growing
+                        </h3>
+
+                        <p className="mt-3 text-sm text-[#829395]">
+                            No doctors available at the moment.
+                        </p>
+                    </div>
                 )}
 
                 {/* Doctors Grid */}
                 {!loading && !error && doctors.length > 0 && (
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
 
-                        {doctors.map((doctor) => {
+                        {doctors.map((doctor, index) => {
                             const initials = doctor.name
                                 .split(" ")
                                 .map((part) => part[0])
                                 .join("")
-                                .slice(0, 2);
+                                .slice(0, 2)
+                                .toUpperCase();
 
                             return (
                                 <article
                                     key={doctor.id}
-                                    className="group rounded-2xl border border-[#E5ECEE] bg-[#F8FAFA] p-7 text-center transition duration-300 hover:-translate-y-1 hover:border-[#B7C9CE] hover:bg-white hover:shadow-xl sm:p-8"
+                                    className="group relative overflow-hidden rounded-[28px] border border-[#E3EBEC] bg-white p-7 text-center shadow-sm transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#183B40]/10 sm:p-9"
                                 >
 
-                                    {/* Doctor Avatar */}
-                                    <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#EAF1F3] text-2xl font-bold text-[#668995] shadow-sm transition group-hover:bg-[#123D35] group-hover:text-white">
-                                        {initials}
+                                    {/* Decorative Background */}
+                                    <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-br from-[#EAF1F2] to-[#F8FAFA]" />
+
+                                    <div className="relative">
+
+                                        {/* Doctor Avatar */}
+                                        <div className="relative mx-auto flex h-32 w-32 items-center justify-center rounded-full border-[6px] border-white bg-[#183B40] shadow-xl shadow-[#183B40]/15 transition-transform duration-500 group-hover:scale-105">
+
+                                            <div className="absolute inset-1 rounded-full border border-white/20" />
+
+                                            <span className="text-3xl font-semibold tracking-wider text-white">
+                                                {initials}
+                                            </span>
+                                        </div>
+
+                                        {/* Doctor Info */}
+                                        <div className="mt-8">
+
+                                            <span className="inline-block rounded-full bg-[#EAF1F2] px-4 py-2 text-[10px] font-bold uppercase tracking-[1.5px] text-[#668995]">
+                                                {doctor.specialty || "Dental Specialist"}
+                                            </span>
+
+                                            <h3 className="mt-5 text-2xl font-semibold tracking-tight text-[#183B40]">
+                                                {doctor.name}
+                                            </h3>
+
+                                            <p className="mt-3 text-sm leading-7 text-[#829395]">
+                                                Dedicated to providing professional care and helping every patient smile with confidence.
+                                            </p>
+
+                                        </div>
+
+                                        {/* Booking */}
+                                        <Link
+                                            to={`/register/${slug}`}
+                                            className="group/button mt-8 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#183B40] px-6 text-sm font-semibold text-white transition-all duration-300 hover:bg-[#27565B]"
+                                        >
+                                            Book an appointment
+
+                                            <span className="transition-transform duration-300 group-hover/button:translate-x-1">
+                                                →
+                                            </span>
+                                        </Link>
+
                                     </div>
-
-                                    {/* Doctor Info */}
-                                    <h3 className="mt-6 text-xl font-bold text-[#123D35]">
-                                        {doctor.name}
-                                    </h3>
-
-                                    <p className="mt-2 text-sm font-medium text-[#668995]">
-                                        {doctor.specialty || "Dental Specialist"}
-                                    </p>
-
-                                    {/* Booking */}
-                                    <Link
-                                        to={`/register/${slug}`}
-                                        className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-[#123D35] px-6 py-3 font-semibold text-white transition hover:bg-[#1B5147]"
-                                    >
-                                        Book an appointment
-                                        <span>→</span>
-                                    </Link>
-
                                 </article>
                             );
                         })}
