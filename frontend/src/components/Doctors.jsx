@@ -129,14 +129,23 @@ function Doctors({ slug }) {
                                     <div className="relative">
 
                                         {/* Doctor Avatar */}
-                                        <div className="relative mx-auto flex h-32 w-32 items-center justify-center rounded-full border-[6px] border-white bg-[#183B40] shadow-xl shadow-[#183B40]/15 transition-transform duration-500 group-hover:scale-105">
+                                       <div className="relative mx-auto h-32 w-32 overflow-hidden rounded-full border-[6px] border-white bg-[#183B40] shadow-xl shadow-[#183B40]/15 transition-transform duration-500 group-hover:scale-105">
 
-                                            <div className="absolute inset-1 rounded-full border border-white/20" />
+    {doctor.photo ? (
+        <img
+            src={doctor.photo}
+            alt={doctor.name}
+            className="h-full w-full object-cover"
+        />
+    ) : (
+        <div className="flex h-full w-full items-center justify-center">
+            <span className="text-3xl font-semibold tracking-wider text-white">
+                {initials}
+            </span>
+        </div>
+    )}
 
-                                            <span className="text-3xl font-semibold tracking-wider text-white">
-                                                {initials}
-                                            </span>
-                                        </div>
+</div>
 
                                         {/* Doctor Info */}
                                         <div className="mt-8">

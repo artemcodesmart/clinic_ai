@@ -14,6 +14,11 @@ class Doctor(BaseModel):
     name = models.CharField(max_length=150)
     specialty = models.CharField(max_length=150, blank=True)
     is_active = models.BooleanField(default=True)
+    photo = models.ImageField(
+        upload_to="doctors/",
+        blank=True,
+        null=True,
+    )
 
     def __str__(self):
         return f"{self.name} — {self.specialty}"

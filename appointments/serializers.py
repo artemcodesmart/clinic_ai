@@ -48,7 +48,7 @@ class AppointmentStatusSerializer(serializers.ModelSerializer):
 class DoctorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Doctor
-        fields = ["id", "name", "specialty"]
+        fields = ["id", "name", "specialty","photo",]
 
 
 class AppointmentEditSerializer(serializers.ModelSerializer):
